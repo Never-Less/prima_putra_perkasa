@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { usePageTitle } from "../../../_hooks/use-page-title";
 import { ApiLoadingState } from "../../../_components/api-loading-state";
 import { ExportCurrencyValue } from "../../../_components/export-currency-value";
 import { formatAppUppercaseDate } from "../../../_lib/date";
@@ -545,22 +546,7 @@ export default function InvoiceExportPage() {
     };
   }, [invoiceId, t]);
 
-  useEffect(() => {
-    if (typeof document === "undefined") {
-      return;
-    }
-
-    const previousTitle = document.title;
-    const noInvoice = String(invoice?.noInvoice || "").trim();
-
-    if (noInvoice) {
-      document.title = noInvoice;
-    }
-
-    return () => {
-      document.title = previousTitle;
-    };
-  }, [invoice?.noInvoice]);
+  usePageTitle("nav.invoice", invoice?.noInvoice);
 
   const isMeiloonCustomer = useMemo(
     () => normalizeCustomerName(customer?.nama || "") === meiloonCustomerName,

@@ -6,9 +6,11 @@ const { ROLE_ADMIN } = require("../../../models/User");
 const { createCsrfProtection } = require("../../../middlewares/csrf");
 const { validateProfile, hashToken } = require("./validation");
 const { sanitizeSupplier } = require("../sanitize-supplier");
+const { SupplierDocument } = require("../../../models/SupplierDocument");
 
 const supplierId = "507f1f77bcf86cd799439011";
 const profile = {
+  legalCompanyName: " PT Contoh Resmi ", supplierType: "distributor", supplierTypeOther: "",
   alamat: "Jl. Contoh No. 1, Jakarta", npwp: "01.234.567.8-901.000", picName: "PIC Supplier",
   phone: "0211234567", whatsapp: "6281234567890", email: "sales@example.com",
   productCategories: "Kabel, Lampu LED, Kabel", productBrands: "Philips, Panasonic",
@@ -17,6 +19,8 @@ const profile = {
 test("normalizes legacy NPWP and comma lists while keeping phone and WhatsApp separate", () => {
   const result = validateProfile(profile);
   assert.equal(result.valid, true);
+  assert.equal(result.data.legalCompanyName, "PT Contoh Resmi");
+  assert.equal(result.data.supplierType, "distributor");
   assert.equal(result.data.npwp, "0012345678901000");
   assert.deepEqual(result.data.productCategories, ["Kabel", "Lampu LED"]);
   assert.deepEqual(result.data.productBrands, ["Philips", "Panasonic"]);
@@ -26,6 +30,8 @@ test("normalizes legacy NPWP and comma lists while keeping phone and WhatsApp se
 
 test("rejects invalid, missing, oversized, and non-string profile inputs", () => {
   for (const [field, invalid] of [
+    ["legalCompanyName", "x".repeat(151)], ["legalCompanyName", {}],
+    ["supplierType", "invalid"], ["supplierTypeOther", "x".repeat(101)],
     ["npwp", "0000000000000000"], ["npwp", "123"], ["npwp", "abc012345678901234"],
     ["phone", "+628123456789"], ["whatsapp", "0812 3456"], ["email", "not-an-email"],
     ["email", "a@b"], ["email", "a..b@example.com"], ["email", "a@-invalid.com"], ["picName", ""], ["alamat", "x".repeat(501)],
@@ -37,6 +43,17 @@ test("rejects invalid, missing, oversized, and non-string profile inputs", () =>
   }
   assert.equal(validateProfile().valid, false);
   assert.equal(validateProfile(null).valid, false);
+});
+
+test("optional company fields support old invitations and require details for other supplier types", () => {
+  const legacy = { ...profile };
+  delete legacy.legalCompanyName; delete legacy.supplierType; delete legacy.supplierTypeOther;
+  assert.equal(validateProfile(legacy).valid, true);
+  assert.equal(validateProfile({ ...profile, supplierType: "other" }).valid, false);
+  const other = validateProfile({ ...profile, supplierType: "other", supplierTypeOther: " Jasa instalasi " });
+  assert.equal(other.valid, true);
+  assert.equal(other.data.supplierTypeOther, "Jasa instalasi");
+  assert.equal(validateProfile({ ...profile, supplierTypeOther: "Unused" }).data.supplierTypeOther, "");
 });
 
 function matches(document, condition) {
@@ -61,15 +78,25 @@ function setPath(document, path, value, remove = false) {
 async function fixture(t) {
   const state = { document: { _id: supplierId, namaSupplier: "Senjaya Elektronik", hutang: false, lamaHutang: null,
     alamat: "Profil lama", notes: "Catatan internal", onboarding: { status: "notGenerated" } } };
-  t.mock.method(Supplier, "findByIdAndUpdate", async (id, update) => {
+  const files = new Map();
+  t.mock.method(SupplierDocument, "insertMany", async (rows) => {
+    rows.forEach((row) => files.set(String(row._id), row));
+    return rows;
+  });
+  t.mock.method(SupplierDocument, "deleteMany", async (condition) => {
+    for (const id of condition._id?.$in || []) files.delete(String(id));
+  });
+  t.mock.method(Supplier, "findByIdAndUpdate", async (id, update, options) => {
     if (id !== state.document._id) return null;
+    const previous = structuredClone(state.document);
     for (const [path, value] of Object.entries(update.$set)) setPath(state.document, path, value);
-    return structuredClone(state.document);
+    return options?.new === false ? previous : structuredClone(state.document);
   });
   t.mock.method(Supplier, "findOneAndUpdate", async (condition, update) => {
     if (!matches(state.document, condition)) return null;
     for (const [path, value] of Object.entries(update.$set || {})) setPath(state.document, path, value);
     for (const path of Object.keys(update.$unset || {})) setPath(state.document, path, null, true);
+    if (update.$push?.documents) state.document.documents = [...(state.document.documents || []), ...structuredClone(update.$push.documents.$each)];
     return structuredClone(state.document);
   });
   t.mock.method(Supplier, "findOne", (condition) => {
@@ -102,7 +129,14 @@ async function fixture(t) {
     assert.equal(response.status, 200);
     return response.body.token;
   }
-  return { state, request, generate };
+  async function multipart(token, documents, payload = profile) {
+    const body = new FormData();
+    body.append("payload", JSON.stringify(payload));
+    documents.forEach((document) => body.append("documents", new Blob([document.data], { type: document.type || "application/pdf" }), document.name || "catalog.pdf"));
+    const response = await fetch(`${base}/api/supplier-forms/${token}`, { method: "POST", body });
+    return { status: response.status, body: await response.json() };
+  }
+  return { state, request, generate, multipart, files };
 }
 
 test("generation stores a hash, public GET exposes only company name/status, and internal endpoints require auth", async (t) => {
@@ -111,6 +145,7 @@ test("generation stores a hash, public GET exposes only company name/status, and
   assert.match(token, /^[a-f0-9]{64}$/);
   assert.equal(state.document.onboarding.tokenHash, hashToken(token));
   assert.ok(new Date(state.document.onboarding.expiresAt) > new Date());
+  assert.equal(new Date(state.document.onboarding.expiresAt) - new Date(state.document.onboarding.generatedAt), 7 * 24 * 60 * 60 * 1000);
   const response = await request(`/api/supplier-forms/${token}`);
   assert.equal(response.status, 200);
   assert.deepEqual(Object.keys(response.body).sort(), ["namaSupplier", "status"]);
@@ -140,6 +175,8 @@ test("manual sent, public submit, internal review, and completion preserve the a
   assert.equal((await request(`/internal/${supplierId}/onboarding/approve`, { submittedAt, hutang: true, lamaHutang: 30 })).status, 200);
   assert.equal(state.document.onboarding.status, "completed");
   assert.equal(state.document.alamat, profile.alamat);
+  assert.equal(state.document.legalCompanyName, "PT Contoh Resmi");
+  assert.equal(state.document.supplierType, "distributor");
   assert.equal(state.document.hutang, true);
   assert.equal(state.document.lamaHutang, 30);
   assert.equal(state.document.onboarding.pendingData, null);
@@ -181,4 +218,84 @@ test("invalid public profile leaves the invitation open and returns field errors
   assert.ok(response.body.errors.email);
   assert.ok(response.body.errors.whatsapp);
   assert.equal(state.document.onboarding.status, "generated");
+});
+
+const pdf = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n");
+
+test("document links stay pending with PDFs, survive approval, and preserve existing links", async (t) => {
+  const { state, generate, multipart, request } = await fixture(t);
+  const old = { label: "Old catalog", url: "https://example.com/old.pdf" };
+  const incoming = { label: " New catalog ", url: " https://drive.google.com/file/d/catalog/view " };
+  state.document.documentLinks = [old];
+  const token = await generate();
+  assert.equal((await multipart(token, [{ data: pdf }], { ...profile, documentLinks: [incoming] })).status, 200);
+  assert.deepEqual(state.document.documentLinks, [old]);
+  assert.deepEqual(state.document.onboarding.pendingData.documentLinks, [{ label: incoming.label.trim(), url: incoming.url.trim() }]);
+  assert.equal((await request(`/internal/${supplierId}/onboarding/approve`, { submittedAt: state.document.onboarding.submittedAt, hutang: false })).status, 200);
+  assert.deepEqual(state.document.documentLinks, [old, { label: incoming.label.trim(), url: incoming.url.trim() }]);
+  assert.equal(state.document.documents.length, 1);
+});
+
+test("link-only submissions work and invalid links leave the invitation open", async (t) => {
+  const { state, generate, request } = await fixture(t);
+  const token = await generate();
+  const link = { label: "Catalog", url: "https://example.com/catalog.pdf" };
+  for (const documentLinks of [null, "invalid", [{ ...link, url: "javascript:alert(1)" }], [{ ...link, url: "https://" }], [{ ...link, url: "https://user:pass@example.com/file" }], [{ ...link, label: "" }], [{ ...link, label: "x".repeat(101) }], [{ ...link, url: `https://example.com/${"x".repeat(1000)}` }], Array(11).fill(link)]) {
+    const response = await request(`/api/supplier-forms/${token}`, { ...profile, documentLinks });
+    assert.equal(response.status, 400);
+    assert.equal(response.body.errors.documentLinks, "supplierOnboarding.error.documentLinks");
+    assert.equal(state.document.onboarding.status, "generated");
+  }
+  assert.equal((await request(`/api/supplier-forms/${token}`, { ...profile, documentLinks: [link] })).status, 200);
+  assert.deepEqual(state.document.onboarding.pendingData.documents, []);
+  assert.deepEqual(state.document.onboarding.pendingData.documentLinks, [link]);
+});
+
+test("PDF uploads stay pending until approval, append to existing documents, and never accept injected metadata", async (t) => {
+  const { state, generate, multipart, files, request } = await fixture(t);
+  state.document.documents = [{ id: "old-document", name: "Old.pdf", size: 1 }];
+  const token = await generate();
+  assert.equal((await multipart(token, [{ data: pdf }, { data: pdf, name: "prices.pdf" }], { ...profile, documents: [{ id: "injected" }] })).status, 200);
+  assert.equal(files.size, 2);
+  assert.equal(state.document.documents.length, 1);
+  const pending = state.document.onboarding.pendingData.documents;
+  assert.equal(pending.length, 2);
+  assert.equal(pending[0].name, "catalog.pdf");
+  assert.equal(pending[0].size, pdf.length);
+  assert.equal("data" in pending[0], false);
+  assert.equal(String(files.get(pending[0].id).supplierId), supplierId);
+  assert.equal((await request(`/internal/${supplierId}/onboarding/approve`, { submittedAt: state.document.onboarding.submittedAt, hutang: false })).status, 200);
+  assert.deepEqual(state.document.documents.slice(1), pending);
+  await generate();
+  assert.equal(files.size, 2, "approved documents survive replacement links");
+});
+
+test("upload validation rejects fake PDFs, wrong extensions, too many files, and oversized files", async (t) => {
+  const { generate, multipart, files, state } = await fixture(t);
+  const token = await generate();
+  for (const input of [
+    [{ data: "not a PDF" }], [{ data: pdf, type: "text/plain" }], [{ data: pdf, name: "catalog.exe" }],
+    Array.from({ length: 6 }, () => ({ data: pdf })), [{ data: Buffer.alloc(5 * 1024 * 1024 + 1) }],
+  ]) {
+    const result = await multipart(token, input);
+    assert.equal(result.status, 400);
+    assert.equal(result.body.code, "supplierOnboarding.error.documents");
+    assert.equal(files.size, 0);
+    assert.equal(state.document.onboarding.status, "generated");
+  }
+  assert.equal((await multipart(token, [{ data: pdf }], { ...profile, email: "bad" })).status, 400);
+  assert.equal(files.size, 0);
+});
+
+test("replacement links discard pending PDFs and simultaneous submissions clean up losing uploads", async (t) => {
+  const { generate, multipart, files, state } = await fixture(t);
+  const token = await generate();
+  const responses = await Promise.all([multipart(token, [{ data: pdf }]), multipart(token, [{ data: pdf }])]);
+  assert.deepEqual(responses.map((result) => result.status).sort(), [200, 409]);
+  assert.equal(files.size, 1);
+  assert.equal(state.document.onboarding.pendingData.documents.length, 1);
+  await generate();
+  assert.equal(files.size, 0);
+  assert.equal((await multipart(token, [{ data: pdf }])).status, 409);
+  assert.equal(files.size, 0);
 });
