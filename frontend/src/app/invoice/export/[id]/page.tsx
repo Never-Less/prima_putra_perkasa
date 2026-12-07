@@ -1,9 +1,8 @@
 "use client";
 
-import { usePageTitle } from "../../../_hooks/use-page-title";
-
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { usePageTitle } from "../../../_hooks/use-page-title";
 import { ApiLoadingState } from "../../../_components/api-loading-state";
 import { ExportCurrencyValue } from "../../../_components/export-currency-value";
 import { formatAppUppercaseDate } from "../../../_lib/date";
@@ -55,16 +54,6 @@ const meiloonInvoiceProfile = {
 };
 
 const invoiceExportFontFamily = exportFontFamily;
-const invoiceBaseRowHeight = 21;
-const invoiceFooterPageCapacityBuffer = 2;
-const defaultInvoiceSinglePageCapacity = 28;
-const meiloonInvoiceSinglePageCapacity = 26;
-const defaultInvoiceFirstPageCapacity = 36;
-const meiloonInvoiceFirstPageCapacity = 32;
-const defaultInvoiceMiddlePageCapacity = 45;
-const meiloonInvoiceMiddlePageCapacity = 43;
-const defaultInvoiceLastPageCapacity = 39 - invoiceFooterPageCapacityBuffer;
-const meiloonInvoiceLastPageCapacity = 39 - invoiceFooterPageCapacityBuffer;
 
 type DefaultInvoiceTemplateRow = {
   no: string;
@@ -84,50 +73,6 @@ type MeiloonInvoiceTemplateRow = {
   hargaSatuan: string;
   jumlah: string;
   noPo: string;
-};
-
-type PaginatedRows<T> = {
-  isSinglePage: boolean;
-  firstPageRows: T[];
-  middlePages: T[][];
-  lastPageRows: T[];
-};
-
-type PaginateRowsConfig<T> = {
-  singlePageCapacity: number;
-  firstPageCapacity: number;
-  middlePageCapacity: number;
-  lastPageCapacity: number;
-  createEmptyRow: () => T;
-  estimateRowUnits: (row: T) => number;
-};
-
-type InvoicePageCapacities = {
-  singlePageCapacity: number;
-  firstPageCapacity: number;
-  middlePageCapacity: number;
-  lastPageCapacity: number;
-};
-
-type InvoiceRowMeasurements = {
-  defaultRowHeights: number[];
-  meiloonRowHeights: number[];
-  defaultPageCapacities?: InvoicePageCapacities;
-  meiloonPageCapacities?: InvoicePageCapacities;
-};
-
-const defaultInvoiceFallbackCapacities: InvoicePageCapacities = {
-  singlePageCapacity: defaultInvoiceSinglePageCapacity,
-  firstPageCapacity: defaultInvoiceFirstPageCapacity,
-  middlePageCapacity: defaultInvoiceMiddlePageCapacity,
-  lastPageCapacity: defaultInvoiceLastPageCapacity,
-};
-
-const meiloonInvoiceFallbackCapacities: InvoicePageCapacities = {
-  singlePageCapacity: meiloonInvoiceSinglePageCapacity,
-  firstPageCapacity: meiloonInvoiceFirstPageCapacity,
-  middlePageCapacity: meiloonInvoiceMiddlePageCapacity,
-  lastPageCapacity: meiloonInvoiceLastPageCapacity,
 };
 
 function normalizeCustomerName(value: string) {
@@ -219,308 +164,6 @@ function resolveInvoiceBarangColumns(
   return splitInvoiceBarangColumns(namaBarang);
 }
 
-function estimateWrappedLineCount(value: string, charactersPerLine: number) {
-  const text = String(value || "").replace(/\s+/g, " ").trim();
-  const normalizedCharactersPerLine = Math.max(1, charactersPerLine);
-
-  if (!text) {
-    return 1;
-  }
-
-  const words = text.split(" ");
-  let lines = 1;
-  let currentLineLength = 0;
-
-  for (const word of words) {
-    const wordLength = word.length;
-
-    if (wordLength >= normalizedCharactersPerLine) {
-      if (currentLineLength > 0) {
-        lines += 1;
-        currentLineLength = 0;
-      }
-
-      lines += Math.max(0, Math.ceil(wordLength / normalizedCharactersPerLine) - 1);
-      currentLineLength = wordLength % normalizedCharactersPerLine;
-      continue;
-    }
-
-    if (currentLineLength === 0) {
-      currentLineLength = wordLength;
-      continue;
-    }
-
-    if (currentLineLength + 1 + wordLength > normalizedCharactersPerLine) {
-      lines += 1;
-      currentLineLength = wordLength;
-    } else {
-      currentLineLength += 1 + wordLength;
-    }
-  }
-
-  return lines;
-}
-
-function lineCountToRowUnits(lineCount: number) {
-  return 1 + Math.max(0, lineCount - 1) * 0.55;
-}
-
-function estimateDefaultInvoiceRowUnits(row: DefaultInvoiceTemplateRow) {
-  return lineCountToRowUnits(Math.max(1, estimateWrappedLineCount(row.namaBarang, 44)));
-}
-
-function estimateMeiloonInvoiceRowUnits(row: MeiloonInvoiceTemplateRow) {
-  return lineCountToRowUnits(
-    Math.max(
-      1,
-      estimateWrappedLineCount(row.namaBarang, 20),
-      estimateWrappedLineCount(row.spesifikasi, 31)
-    )
-  );
-}
-
-function estimateRowsUnits<T>(rows: T[], estimateRowUnits: (row: T) => number) {
-  return rows.reduce((total, row) => total + Math.max(1, estimateRowUnits(row)), 0);
-}
-
-function addFillerRowIfNeeded<T>(
-  rows: T[],
-  capacity: number,
-  estimateRowUnits: (row: T) => number,
-  createEmptyRow: () => T,
-  forceFillerRow = false
-) {
-  if (
-    forceFillerRow ||
-    rows.length === 0 ||
-    estimateRowsUnits(rows, estimateRowUnits) < capacity
-  ) {
-    return [...rows, createEmptyRow()];
-  }
-
-  return rows;
-}
-
-function takeRowsForCapacity<T>(
-  rows: T[],
-  startIndex: number,
-  capacity: number,
-  estimateRowUnits: (row: T) => number,
-  minimumRemainingRows = 0
-) {
-  const pageRows: T[] = [];
-  const lastAllowedIndex = Math.max(startIndex, rows.length - minimumRemainingRows);
-  let nextIndex = startIndex;
-  let usedUnits = 0;
-
-  while (nextIndex < lastAllowedIndex) {
-    const rowUnits = Math.max(1, estimateRowUnits(rows[nextIndex]));
-
-    if (pageRows.length > 0 && usedUnits + rowUnits > capacity) {
-      break;
-    }
-
-    pageRows.push(rows[nextIndex]);
-    usedUnits += rowUnits;
-    nextIndex += 1;
-  }
-
-  return {
-    pageRows,
-    nextIndex,
-  };
-}
-
-function paginateRows<T>(
-  rows: T[],
-  config: PaginateRowsConfig<T>
-): PaginatedRows<T> {
-  const {
-    singlePageCapacity,
-    firstPageCapacity,
-    middlePageCapacity,
-    lastPageCapacity,
-    createEmptyRow,
-    estimateRowUnits,
-  } = config;
-  const totalUnits = estimateRowsUnits(rows, estimateRowUnits);
-
-  if (rows.length <= 1 || totalUnits <= singlePageCapacity) {
-    return {
-      isSinglePage: true,
-      firstPageRows: addFillerRowIfNeeded(
-        rows,
-        singlePageCapacity,
-        estimateRowUnits,
-        createEmptyRow,
-        true
-      ),
-      middlePages: [],
-      lastPageRows: [],
-    };
-  }
-
-  const firstPage = takeRowsForCapacity(
-    rows,
-    0,
-    firstPageCapacity,
-    estimateRowUnits
-  );
-  const middlePages: T[][] = [];
-  let nextIndex = firstPage.nextIndex;
-
-  while (
-    nextIndex < rows.length &&
-    rows.length - nextIndex > 1 &&
-    estimateRowsUnits(rows.slice(nextIndex), estimateRowUnits) > lastPageCapacity
-  ) {
-    const middlePage = takeRowsForCapacity(
-      rows,
-      nextIndex,
-      middlePageCapacity,
-      estimateRowUnits
-    );
-
-    middlePages.push(
-      addFillerRowIfNeeded(
-        middlePage.pageRows,
-        middlePageCapacity,
-        estimateRowUnits,
-        createEmptyRow,
-        true
-      )
-    );
-    nextIndex = middlePage.nextIndex;
-  }
-
-  const lastPageRows = rows.slice(nextIndex);
-
-  return {
-    isSinglePage: false,
-    firstPageRows: addFillerRowIfNeeded(
-      firstPage.pageRows,
-      firstPageCapacity,
-      estimateRowUnits,
-      createEmptyRow,
-      true
-    ),
-    middlePages,
-    lastPageRows,
-  };
-}
-
-function createMeasuredRowUnitEstimator<T>(
-  rows: T[],
-  rowHeights: number[] | undefined,
-  baseRowHeight: number,
-  fallbackEstimateRowUnits: (row: T) => number
-) {
-  if (!rowHeights || rowHeights.length !== rows.length) {
-    return fallbackEstimateRowUnits;
-  }
-
-  const rowUnitMap = new Map<T, number>();
-
-  rows.forEach((row, index) => {
-    const measuredHeight = Number(rowHeights[index] || 0);
-
-    if (Number.isFinite(measuredHeight) && measuredHeight > 0) {
-      rowUnitMap.set(row, Math.max(1, measuredHeight / baseRowHeight));
-    }
-  });
-
-  if (rowUnitMap.size !== rows.length) {
-    return fallbackEstimateRowUnits;
-  }
-
-  return (row: T) => rowUnitMap.get(row) ?? fallbackEstimateRowUnits(row);
-}
-
-function areMeasurementsEqual(current: number[] | undefined, next: number[]) {
-  if (!current || current.length !== next.length) {
-    return false;
-  }
-
-  return current.every((value, index) => Math.abs(value - next[index]) < 0.5);
-}
-
-function isValidCapacity(value: number | undefined) {
-  return typeof value === "number" && Number.isFinite(value) && value > 0;
-}
-
-function arePageCapacitiesEqual(
-  current: InvoicePageCapacities | undefined,
-  next: InvoicePageCapacities | undefined
-) {
-  if (!current || !next) {
-    return current === next;
-  }
-
-  return (
-    Math.abs(current.singlePageCapacity - next.singlePageCapacity) < 0.25 &&
-    Math.abs(current.firstPageCapacity - next.firstPageCapacity) < 0.25 &&
-    Math.abs(current.middlePageCapacity - next.middlePageCapacity) < 0.25 &&
-    Math.abs(current.lastPageCapacity - next.lastPageCapacity) < 0.25
-  );
-}
-
-function resolvePageCapacities(
-  measuredCapacities: InvoicePageCapacities | undefined,
-  fallbackCapacities: InvoicePageCapacities
-) {
-  if (
-    measuredCapacities &&
-    isValidCapacity(measuredCapacities.singlePageCapacity) &&
-    isValidCapacity(measuredCapacities.firstPageCapacity) &&
-    isValidCapacity(measuredCapacities.middlePageCapacity) &&
-    isValidCapacity(measuredCapacities.lastPageCapacity)
-  ) {
-    return measuredCapacities;
-  }
-
-  return fallbackCapacities;
-}
-
-function getMeasuredCapacityUnits(
-  root: HTMLElement,
-  selector: string,
-  tableHeaderHeight: number
-) {
-  const slot = root.querySelector<HTMLElement>(selector);
-  const slotHeight = Number(slot?.getBoundingClientRect().height || 0);
-  const availableBodyHeight = slotHeight - tableHeaderHeight - 2;
-
-  if (!Number.isFinite(availableBodyHeight) || availableBodyHeight <= 0) {
-    return 0;
-  }
-
-  return availableBodyHeight / invoiceBaseRowHeight;
-}
-
-function createEmptyDefaultInvoiceRow(): DefaultInvoiceTemplateRow {
-  return {
-    no: "",
-    namaBarang: "",
-    qty: "",
-    unit: "",
-    hargaSatuan: "",
-    jumlah: "",
-  };
-}
-
-function createEmptyMeiloonInvoiceRow(): MeiloonInvoiceTemplateRow {
-  return {
-    no: "",
-    namaBarang: "",
-    spesifikasi: "",
-    unit: "",
-    qty: "",
-    hargaSatuan: "",
-    jumlah: "",
-    noPo: "",
-  };
-}
-
 function buildDefaultTemplateRows(invoice: InvoiceItem | null) {
   return sortInvoiceBarangByUrutan(invoice?.barang || []).map((barang) => ({
     no: String(barang.urutan),
@@ -562,14 +205,6 @@ type DefaultInvoiceTableProps = CommonTemplateProps & {
   fillRemainingHeight?: boolean;
 };
 
-function isDefaultInvoiceRowEmpty(row: DefaultInvoiceTemplateRow) {
-  return !Object.values(row).some((value) => String(value || "").trim());
-}
-
-function isMeiloonInvoiceRowEmpty(row: MeiloonInvoiceTemplateRow) {
-  return !Object.values(row).some((value) => String(value || "").trim());
-}
-
 type CurrencyTableValueProps = {
   value: string;
   className?: string;
@@ -593,9 +228,6 @@ function DefaultInvoiceTable({
   className = "",
   fillRemainingHeight = false,
 }: DefaultInvoiceTableProps) {
-  const filledRows = rows.filter((row) => !isDefaultInvoiceRowEmpty(row));
-  const hasFillerRow = filledRows.length < rows.length;
-
   return (
     <div className={`flex flex-col overflow-hidden border border-black ${className}`.trim()}>
       <table
@@ -632,7 +264,7 @@ function DefaultInvoiceTable({
           </tr>
         </thead>
         <tbody>
-          {filledRows.map((row, index) => (
+          {rows.map((row, index) => (
             <tr
               key={`default-invoice-row-${index}`}
               data-invoice-export-row="default"
@@ -651,14 +283,14 @@ function DefaultInvoiceTable({
               </td>
             </tr>
           ))}
-          {hasFillerRow ? (
-            <tr className={fillRemainingHeight ? "h-full" : "h-[21px]"}>
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="py-[3px]" />
+          {fillRemainingHeight ? (
+            <tr className="h-full">
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="p-0" />
             </tr>
           ) : null}
         </tbody>
@@ -679,9 +311,6 @@ function MeiloonInvoiceTable({
   className = "",
   fillRemainingHeight = false,
 }: MeiloonInvoiceTableProps) {
-  const filledRows = rows.filter((row) => !isMeiloonInvoiceRowEmpty(row));
-  const hasFillerRow = filledRows.length < rows.length;
-
   return (
     <div className={`flex flex-col overflow-hidden border-2 border-black ${className}`.trim()}>
       <table
@@ -726,7 +355,7 @@ function MeiloonInvoiceTable({
           </tr>
         </thead>
         <tbody>
-          {filledRows.map((row, index) => (
+          {rows.map((row, index) => (
             <tr
               key={`meiloon-invoice-row-${index}`}
               data-invoice-export-row="meiloon"
@@ -747,16 +376,16 @@ function MeiloonInvoiceTable({
               <td className="px-1 py-[3px] text-center align-top text-[13px] leading-none">{row.noPo}</td>
             </tr>
           ))}
-          {hasFillerRow ? (
-            <tr className={fillRemainingHeight ? "h-full" : "h-[21px]"}>
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="border-r border-black py-[3px]" />
-              <td className="py-[3px]" />
+          {fillRemainingHeight ? (
+            <tr className="h-full">
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="border-r border-black p-0" />
+              <td className="p-0" />
             </tr>
           ) : null}
         </tbody>
@@ -765,427 +394,71 @@ function MeiloonInvoiceTable({
   );
 }
 
-type InvoiceMeasureTemplateVariant = "default" | "meiloon";
-type InvoiceMeasurePageKind = "single" | "first" | "middle" | "last";
+type SheetKind = "single" | "first" | "middle" | "last";
+type InvoicePageRange = { kind: SheetKind; start: number; end: number };
 
-type InvoiceMeasureHeaderProps = CommonTemplateProps & {
-  variant: InvoiceMeasureTemplateVariant;
-};
-
-function InvoiceMeasureHeader({ variant, t }: InvoiceMeasureHeaderProps) {
-  const isMeiloon = variant === "meiloon";
-
-  if (isMeiloon) {
-    return (
-      <>
-        <div className="flex items-start justify-between gap-8 pt-4">
-          <div className="max-w-[58%]">
-            <p className="text-[17px]">{companyProfile.name}</p>
-            {companyProfile.addressLines.map((line) => (
-              <p key={line} className="text-[13px] leading-[1.18]">
-                {line}
-              </p>
-            ))}
-          </div>
-
-          <div className="shrink-0 pt-3 text-[13px]">
-            <div className="grid grid-cols-[86px_12px_1fr] gap-x-1">
-              <span>{t("invoice.export.tanggalLabel")}</span>
-              <span>:</span>
-              <span>09 JULI 2026</span>
-              <span>{t("invoice.export.noInvoiceLabel")}</span>
-              <span>:</span>
-              <span>B0726/2563</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-1 border-t-2 border-black pt-1">
-          <div className="flex items-center justify-between">
-            <p className="text-[13px] italic">{t("invoice.export.customerLabel")}</p>
-            <p className="text-[17px] italic">{t("invoice.export.title")}</p>
-          </div>
-
-          <div className="mt-0.5 w-[50%] border-2 border-black px-1.5 py-0.5">
-            <p className="text-[13px] leading-[1.1]">{meiloonInvoiceProfile.name}</p>
-            <p className="text-[13px] leading-[1.12]">
-              {t("invoice.export.customerNpwpLabel")} : {meiloonInvoiceProfile.npwp}
-            </p>
-            <p className="whitespace-pre-line text-[13px] leading-[1.12]">
-              {meiloonInvoiceProfile.addressLines.join("\n")}
-            </p>
-            <p className="text-[13px] leading-[1.12]">
-              ATTN : {meiloonInvoiceProfile.attnFallback}
-            </p>
-          </div>
-        </div>
-      </>
-    );
+function paginateInvoice(heights: number[], capacity: Record<SheetKind, number>): InvoicePageRange[] {
+  let remainingHeight = heights.reduce((sum, height) => sum + height, 0);
+  if (remainingHeight <= capacity.single || heights.length === 0) {
+    return [{ kind: "single", start: 0, end: heights.length }];
   }
 
-  return (
-    <>
-      <div className="flex items-start justify-between gap-8 pt-3">
-        <div className="max-w-[58%]">
-          <p className="text-[17px]">{companyProfile.name}</p>
-          {companyProfile.addressLines.map((line) => (
-            <p key={line} className="text-[13px] leading-[1.18]">
-              {line}
-            </p>
-          ))}
-        </div>
-
-        <div className="shrink-0 pt-2 text-[13px]">
-          <div className="grid grid-cols-[86px_12px_1fr] gap-x-1">
-            <span>{t("invoice.export.tanggalLabel")}</span>
-            <span>:</span>
-            <span>09 JULI 2026</span>
-            <span>{t("invoice.export.noInvoiceLabel")}</span>
-            <span>:</span>
-            <span>B0726/2563</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-1 border-t-2 border-black pt-1">
-        <div className="flex items-center justify-between">
-          <p className="text-[13px] italic">{t("invoice.export.customerLabel")}</p>
-          <p className="text-[17px] italic">{t("invoice.export.title")}</p>
-        </div>
-
-        <div className="mt-0.5 grid grid-cols-[50%_1fr] gap-3">
-          <div className="border border-black px-1.5 py-0.5">
-            <p className="text-[13px] leading-[1.1]">PT. DAIJO INDUSTRIAL</p>
-            <p className="text-[13px] leading-[1.12]">
-              {t("invoice.export.customerNpwpLabel")} : 02.026.689.6-052.000
-            </p>
-            <p className="whitespace-pre-line text-[13px] leading-[1.12]">
-              JL IRIAN RAYA BLOK E-12 KBN UNIT USAHA CAKUNG, SUKAPURA,
-              CILINCING, KOTA ADM. JAKARTA UTARA, DKI JAKARTA, 14140
-            </p>
-          </div>
-
-          <div className="pl-[26%] pt-0.5 text-[13px]">
-            <div className="grid grid-cols-[88px_8px_1fr] gap-x-0">
-              <span>{t("invoice.export.noPoLabel")}</span>
-              <span>:</span>
-              <span>26003446</span>
-              <span>{t("invoice.export.noSuratJalanLabel")}</span>
-              <span>:</span>
-              <span>PP/0726/3078</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-type InvoiceMeasureFooterProps = CommonTemplateProps & {
-  variant: InvoiceMeasureTemplateVariant;
-};
-
-function InvoiceMeasureFooter({ variant, t }: InvoiceMeasureFooterProps) {
-  const isMeiloon = variant === "meiloon";
-  const borderClass = isMeiloon ? "border-2" : "border";
-  const paymentGridClass = isMeiloon
-    ? "grid grid-cols-[0.9fr_0.8fr] gap-3"
-    : "grid grid-cols-[0.86fr_0.68fr] gap-3";
-  const summaryLabel = isMeiloon
-    ? t("invoice.export.summary.subtotal")
-    : t("invoice.export.default.summary.beforeTaxTotal");
-
-  return (
-    <div className={`mt-2 ${paymentGridClass}`}>
-      <div className="space-y-2">
-        <div className={`${borderClass} border-black px-2 py-1`}>
-          <p className="text-[13px]">{t("invoice.export.payment.title")}</p>
-          <div className="mt-0.5 grid grid-cols-[52px_10px_1fr] gap-x-1 text-[13px]">
-            <span>{t("invoice.export.payment.nameLabel")}</span>
-            <span>:</span>
-            <span>{paymentProfile.nama}</span>
-            <span>{t("invoice.export.payment.accountLabel")}</span>
-            <span>:</span>
-            <span>{paymentProfile.rekening}</span>
-            <span>{t("invoice.export.payment.bankLabel")}</span>
-            <span>:</span>
-            <span>{paymentProfile.bank}</span>
-          </div>
-        </div>
-
-        <div>
-          <p className="text-[13px]">{t("invoice.export.noteTitle")}</p>
-          <ol className="mt-0.5 list-decimal pl-5 text-[13px] leading-[1.2]">
-            <li>{t("invoice.export.note.1")}</li>
-            <li>{t("invoice.export.note.2")}</li>
-            <li>{t("invoice.export.note.paymentTerm", { paymentTerm: "Net 30 hari" })}</li>
-          </ol>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <div className={`${borderClass} border-black`}>
-          <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-            <div className="border-r border-black px-2 py-0.5">{summaryLabel}</div>
-            <div className="px-2 py-0.5">
-              <CurrencyTableValue value="160.341.000" />
-            </div>
-          </div>
-          <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-            <div className="border-r border-black px-2 py-0.5">
-              {isMeiloon
-                ? t("invoice.export.summary.dppNilaiLain", { ratio: "12/13" })
-                : t("invoice.export.summary.ppn", { rate: 11 })}
-            </div>
-            <div className="px-2 py-0.5">
-              <CurrencyTableValue value="17.637.510" />
-            </div>
-          </div>
-          {isMeiloon ? (
-            <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-              <div className="border-r border-black px-2 py-0.5">
-                {t("invoice.export.summary.ppn", { rate: 12 })}
-              </div>
-              <div className="px-2 py-0.5">
-                <CurrencyTableValue value="17.637.510" />
-              </div>
-            </div>
-          ) : null}
-          <div className="grid grid-cols-[1fr_150px] text-[13px]">
-            <div className="border-r border-black px-2 py-0.5">
-              {t("invoice.export.summary.total")}
-            </div>
-            <div className="px-2 py-0.5">
-              <CurrencyTableValue value="177.978.510" />
-            </div>
-          </div>
-        </div>
-
-        <div className={`ml-auto w-[200px] ${isMeiloon ? "pt-5" : "pt-4"} text-center`}>
-          <p className="text-[13px]">{t("invoice.export.signature.regards")}</p>
-          <div className="h-[96px]" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-type InvoiceMeasurePageProps = CommonTemplateProps & {
-  variant: InvoiceMeasureTemplateVariant;
-  kind: InvoiceMeasurePageKind;
-};
-
-function InvoiceMeasurePage({ variant, kind, t }: InvoiceMeasurePageProps) {
-  const isMeiloon = variant === "meiloon";
-  const pagePadding = isMeiloon ? "px-[5mm] py-[1cm]" : "px-[4mm] py-[1cm]";
-  const footerPadding = isMeiloon ? "px-[5mm] pb-[1cm]" : "px-[4mm] pb-[1cm]";
-  const slotKey = `${variant}-${kind}`;
-
-  if (kind === "single") {
-    return (
-      <div className="flex h-[11in] min-h-[11in] flex-col bg-white text-[13px] leading-[1.18]">
-        <div className={`${pagePadding} flex min-h-0 flex-1 flex-col`}>
-          <InvoiceMeasureHeader variant={variant} t={t} />
-          <div
-            data-invoice-capacity-slot={slotKey}
-            className="mt-1 min-h-0 flex-1"
-          />
-        </div>
-        <div className={`shrink-0 ${footerPadding} text-[13px] leading-[1.18]`}>
-          <InvoiceMeasureFooter variant={variant} t={t} />
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === "first") {
-    return (
-      <div className={`flex h-[11in] min-h-[11in] flex-col bg-white ${pagePadding} text-[13px] leading-[1.18]`}>
-        <InvoiceMeasureHeader variant={variant} t={t} />
-        <div
-          data-invoice-capacity-slot={slotKey}
-          className="mt-1 min-h-0 flex-1"
-        />
-      </div>
-    );
-  }
-
-  if (kind === "last") {
-    return (
-      <div className={`flex h-[11in] min-h-[11in] flex-col bg-white ${pagePadding} text-[13px] leading-[1.18]`}>
-        <div
-          data-invoice-capacity-slot={slotKey}
-          className="min-h-0 flex-1"
-        />
-        <InvoiceMeasureFooter variant={variant} t={t} />
-      </div>
-    );
-  }
-
-  return (
-    <div className={`flex h-[11in] min-h-[11in] flex-col bg-white ${pagePadding} text-[13px] leading-[1.18]`}>
-      <div
-        data-invoice-capacity-slot={slotKey}
-        className="min-h-0 flex-1"
-      />
-    </div>
-  );
-}
-
-type InvoicePaginationMeasureProps = CommonTemplateProps & {
-  defaultRows: DefaultInvoiceTemplateRow[];
-  meiloonRows: MeiloonInvoiceTemplateRow[];
-  onMeasure: (measurements: InvoiceRowMeasurements) => void;
-};
-
-function InvoicePaginationMeasure({
-  defaultRows,
-  meiloonRows,
-  onMeasure,
-  t,
-}: InvoicePaginationMeasureProps) {
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let frameId = 0;
-
-    async function measureRows() {
-      if (typeof window === "undefined" || typeof document === "undefined") {
-        return;
-      }
-
-      if ("fonts" in document) {
-        await document.fonts.ready;
-      }
-
-      frameId = window.requestAnimationFrame(() => {
-        if (cancelled || !rootRef.current) {
-          return;
-        }
-
-        const defaultRowElements = Array.from(
-          rootRef.current.querySelectorAll<HTMLElement>(
-            '[data-invoice-measure-table="default"] [data-invoice-export-row="default"]'
-          )
-        );
-        const meiloonRowElements = Array.from(
-          rootRef.current.querySelectorAll<HTMLElement>(
-            '[data-invoice-measure-table="meiloon"] [data-invoice-export-row="meiloon"]'
-          )
-        );
-        const defaultTableHeaderHeight =
-          rootRef.current
-            .querySelector<HTMLElement>('[data-invoice-measure-table="default"] thead')
-            ?.getBoundingClientRect().height || 0;
-        const meiloonTableHeaderHeight =
-          rootRef.current
-            .querySelector<HTMLElement>('[data-invoice-measure-table="meiloon"] thead')
-            ?.getBoundingClientRect().height || 0;
-
-        if (
-          defaultRowElements.length !== defaultRows.length ||
-          meiloonRowElements.length !== meiloonRows.length
-        ) {
-          return;
-        }
-
-        onMeasure({
-          defaultRowHeights: defaultRowElements.map((element) =>
-            element.getBoundingClientRect().height
-          ),
-          meiloonRowHeights: meiloonRowElements.map((element) =>
-            element.getBoundingClientRect().height
-          ),
-          defaultPageCapacities: {
-            singlePageCapacity: getMeasuredCapacityUnits(
-              rootRef.current,
-              '[data-invoice-capacity-slot="default-single"]',
-              defaultTableHeaderHeight
-            ),
-            firstPageCapacity: getMeasuredCapacityUnits(
-              rootRef.current,
-              '[data-invoice-capacity-slot="default-first"]',
-              defaultTableHeaderHeight
-            ),
-            middlePageCapacity: getMeasuredCapacityUnits(
-              rootRef.current,
-              '[data-invoice-capacity-slot="default-middle"]',
-              defaultTableHeaderHeight
-            ),
-            lastPageCapacity: getMeasuredCapacityUnits(
-              rootRef.current,
-              '[data-invoice-capacity-slot="default-last"]',
-              defaultTableHeaderHeight
-            ),
-          },
-          meiloonPageCapacities: {
-            singlePageCapacity: getMeasuredCapacityUnits(
-              rootRef.current,
-              '[data-invoice-capacity-slot="meiloon-single"]',
-              meiloonTableHeaderHeight
-            ),
-            firstPageCapacity: getMeasuredCapacityUnits(
-              rootRef.current,
-              '[data-invoice-capacity-slot="meiloon-first"]',
-              meiloonTableHeaderHeight
-            ),
-            middlePageCapacity: getMeasuredCapacityUnits(
-              rootRef.current,
-              '[data-invoice-capacity-slot="meiloon-middle"]',
-              meiloonTableHeaderHeight
-            ),
-            lastPageCapacity: getMeasuredCapacityUnits(
-              rootRef.current,
-              '[data-invoice-capacity-slot="meiloon-last"]',
-              meiloonTableHeaderHeight
-            ),
-          },
-        });
-      });
+  const pages: InvoicePageRange[] = [];
+  const lastRowFitsWithFooter = heights[heights.length - 1] <= capacity.last;
+  const limit = heights.length - (lastRowFitsWithFooter ? 1 : 0);
+  let start = 0;
+  do {
+    const kind = pages.length === 0 ? "first" : "middle";
+    let end = start;
+    let height = 0;
+    while (end < limit && height + heights[end] <= capacity[kind]) {
+      height += heights[end];
+      end += 1;
     }
+    // Even a row taller than a whole sheet must advance the cursor.
+    if (kind === "middle" && end === start && end < limit) {
+      height = heights[end];
+      end += 1;
+    }
+    pages.push({ kind, start, end });
+    remainingHeight -= height;
+    start = end;
+  } while (start < limit && remainingHeight > capacity.last);
 
-    void measureRows();
+  pages.push({ kind: "last", start, end: heights.length });
+  return pages;
+}
 
-    return () => {
-      cancelled = true;
+type InvoiceSheetProps = {
+  kind: SheetKind;
+  isMeiloon: boolean;
+  header: ReactNode;
+  footer: ReactNode;
+  children?: ReactNode;
+  measuring?: boolean;
+};
 
-      if (frameId) {
-        window.cancelAnimationFrame(frameId);
-      }
-    };
-  }, [defaultRows, meiloonRows, onMeasure, t]);
-
+function InvoiceSheet({ kind, isMeiloon, header, footer, children, measuring }: InvoiceSheetProps) {
+  const hasHeader = kind === "single" || kind === "first";
+  const padding = isMeiloon ? "px-[5mm]" : "px-[4mm]";
   return (
-    <div
-      ref={rootRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] w-[8.5in] bg-white text-black tracking-[0.05em] print:hidden"
-      style={{
-        fontFamily: invoiceExportFontFamily,
-        visibility: "hidden",
-      }}
-    >
-      <div
-        data-invoice-measure-table="default"
-        className="w-[8.5in] px-[4mm] py-[1cm] text-[13px] leading-[1.18]"
-      >
-        <DefaultInvoiceTable rows={defaultRows} t={t} />
+    <section className={`invoice-print-page flex h-[11in] flex-col bg-white text-[13px] leading-[1.18] shadow-xl print:shadow-none ${
+      kind === "first" || kind === "middle" ? "print:break-after-page" : ""
+    }`}>
+      <div className={`flex min-h-0 flex-1 flex-col py-[1cm] ${padding}`}>
+        {hasHeader && header}
+        <div
+          data-invoice-slot={kind}
+          className={`${hasHeader ? "mt-1" : ""} ${kind !== "last" || measuring ? "min-h-0 flex-1" : ""}`}
+        >
+          {children}
+        </div>
+        {kind === "last" && footer}
       </div>
-      <div
-        data-invoice-measure-table="meiloon"
-        className="w-[8.5in] px-[5mm] py-[1cm] text-[13px] leading-[1.18]"
-      >
-        <MeiloonInvoiceTable rows={meiloonRows} t={t} />
-      </div>
-
-      {(["single", "first", "middle", "last"] as InvoiceMeasurePageKind[]).map((kind) => (
-        <InvoiceMeasurePage key={`default-measure-${kind}`} variant="default" kind={kind} t={t} />
-      ))}
-      {(["single", "first", "middle", "last"] as InvoiceMeasurePageKind[]).map((kind) => (
-        <InvoiceMeasurePage key={`meiloon-measure-${kind}`} variant="meiloon" kind={kind} t={t} />
-      ))}
-    </div>
+      {kind === "single" && (
+        <div className={`shrink-0 pb-[1cm] ${padding}`}>{footer}</div>
+      )}
+    </section>
   );
 }
 
@@ -1198,37 +471,14 @@ export default function InvoiceExportPage() {
   const [customer, setCustomer] = useState<CustomerItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
-  const [rowMeasurements, setRowMeasurements] = useState<InvoiceRowMeasurements>({
-    defaultRowHeights: [],
-    meiloonRowHeights: [],
-  });
 
-  const handleInvoiceRowsMeasure = useCallback((nextMeasurements: InvoiceRowMeasurements) => {
-    setRowMeasurements((currentMeasurements) => {
-      if (
-        areMeasurementsEqual(
-          currentMeasurements.defaultRowHeights,
-          nextMeasurements.defaultRowHeights
-        ) &&
-        areMeasurementsEqual(
-          currentMeasurements.meiloonRowHeights,
-          nextMeasurements.meiloonRowHeights
-        ) &&
-        arePageCapacitiesEqual(
-          currentMeasurements.defaultPageCapacities,
-          nextMeasurements.defaultPageCapacities
-        ) &&
-        arePageCapacitiesEqual(
-          currentMeasurements.meiloonPageCapacities,
-          nextMeasurements.meiloonPageCapacities
-        )
-      ) {
-        return currentMeasurements;
-      }
-
-      return nextMeasurements;
-    });
-  }, []);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState<{
+    invoice: InvoiceItem;
+    customer: CustomerItem | null;
+    locale: string;
+    pages: InvoicePageRange[];
+  } | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -1351,50 +601,7 @@ export default function InvoiceExportPage() {
   );
 
   const defaultRows = useMemo(() => buildDefaultTemplateRows(invoice), [invoice]);
-  const defaultPaginatedRows = useMemo(() => {
-    const estimateRowUnits = createMeasuredRowUnitEstimator(
-      defaultRows,
-      rowMeasurements.defaultRowHeights,
-      invoiceBaseRowHeight,
-      estimateDefaultInvoiceRowUnits
-    );
-    const pageCapacities = resolvePageCapacities(
-      rowMeasurements.defaultPageCapacities,
-      defaultInvoiceFallbackCapacities
-    );
-
-    return paginateRows(defaultRows, {
-        singlePageCapacity: pageCapacities.singlePageCapacity,
-        firstPageCapacity: pageCapacities.firstPageCapacity,
-        middlePageCapacity: pageCapacities.middlePageCapacity,
-        lastPageCapacity: pageCapacities.lastPageCapacity,
-        createEmptyRow: createEmptyDefaultInvoiceRow,
-        estimateRowUnits,
-      });
-  }, [defaultRows, rowMeasurements.defaultPageCapacities, rowMeasurements.defaultRowHeights]);
-
   const meiloonRows = useMemo(() => buildMeiloonTemplateRows(invoice), [invoice]);
-  const meiloonPaginatedRows = useMemo(() => {
-    const estimateRowUnits = createMeasuredRowUnitEstimator(
-      meiloonRows,
-      rowMeasurements.meiloonRowHeights,
-      invoiceBaseRowHeight,
-      estimateMeiloonInvoiceRowUnits
-    );
-    const pageCapacities = resolvePageCapacities(
-      rowMeasurements.meiloonPageCapacities,
-      meiloonInvoiceFallbackCapacities
-    );
-
-    return paginateRows(meiloonRows, {
-        singlePageCapacity: pageCapacities.singlePageCapacity,
-        firstPageCapacity: pageCapacities.firstPageCapacity,
-        middlePageCapacity: pageCapacities.middlePageCapacity,
-        lastPageCapacity: pageCapacities.lastPageCapacity,
-        createEmptyRow: createEmptyMeiloonInvoiceRow,
-        estimateRowUnits,
-      });
-  }, [meiloonRows, rowMeasurements.meiloonPageCapacities, rowMeasurements.meiloonRowHeights]);
 
   const dppValue = useMemo(() => {
     if (!invoice?.isPpn) {
@@ -1481,6 +688,178 @@ export default function InvoiceExportPage() {
     );
   }
 
+  const header = invoice && (
+    <>
+      <div className={`flex items-start justify-between gap-8 ${isMeiloonCustomer ? "pt-4" : "pt-3"}`}>
+        <div className="max-w-[58%]">
+          <p className="text-[17px]">{companyProfile.name}</p>
+          {companyProfile.addressLines.map((line) => (
+            <p key={line} className="text-[13px] leading-[1.18]">
+              {line}
+            </p>
+          ))}
+        </div>
+
+        <div className={`shrink-0 text-[13px] ${isMeiloonCustomer ? "pt-3" : "pt-2"}`}>
+          <div className="grid grid-cols-[86px_12px_1fr] gap-x-1">
+            <span>{t("invoice.export.tanggalLabel")}</span>
+            <span>:</span>
+            <span>{templateDate}</span>
+            <span>{t("invoice.export.noInvoiceLabel")}</span>
+            <span>:</span>
+            <span>{invoice.noInvoice || "-"}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-1 border-t-2 border-black pt-1">
+        <div className="flex items-center justify-between">
+          <p className="text-[13px] italic">{t("invoice.export.customerLabel")}</p>
+          <p className="text-[17px] italic">{t("invoice.export.title")}</p>
+        </div>
+
+        {isMeiloonCustomer ? (
+          <div className="mt-0.5 w-[50%] border-2 border-black px-1.5 py-0.5">
+            <p className="text-[13px] leading-[1.1]">{meiloonCustomerNameValue || meiloonInvoiceProfile.name}</p>
+            <p className="text-[13px] leading-[1.12]">
+              {t("invoice.export.customerNpwpLabel")} : {String(customer?.npwp || "").trim() || meiloonInvoiceProfile.npwp}
+            </p>
+            <p className="whitespace-pre-line text-[13px] leading-[1.12]">{meiloonCustomerAddress}</p>
+            <p className="text-[13px] leading-[1.12]">ATTN : {meiloonCustomerAttn || meiloonInvoiceProfile.attnFallback}</p>
+          </div>
+        ) : (
+          <div className="mt-0.5 grid grid-cols-[50%_1fr] gap-3">
+            <div className="border border-black px-1.5 py-0.5">
+              <p className="text-[13px] leading-[1.1]">{customerName || "-"}</p>
+              <p className="text-[13px] leading-[1.12]">
+                {t("invoice.export.customerNpwpLabel")} : {customerNpwp}
+              </p>
+              <p className="whitespace-pre-line text-[13px] leading-[1.12]">{customerAddress || "-"}</p>
+            </div>
+
+            <div className="pl-[26%] pt-0.5 text-[13px]">
+              <div className="grid grid-cols-[88px_8px_1fr] gap-x-0">
+                <span>{t("invoice.export.noPoLabel")}</span>
+                <span>:</span>
+                <span>{invoice.noPo || "-"}</span>
+                <span>{t("invoice.export.noSuratJalanLabel")}</span>
+                <span>:</span>
+                <span>{noSuratJalanLabel || "-"}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  const summary: [string, number | undefined][] = isMeiloonCustomer
+    ? [
+        [t("invoice.export.summary.subtotal"), invoice?.subtotal],
+        [t("invoice.export.summary.dppNilaiLain", { ratio: dppRatio }), dppValue],
+        [t("invoice.export.summary.ppn", { rate: meiloonPpnRate }), meiloonPpnAmount],
+      ]
+    : [
+        [defaultBeforeTaxTotalLabel, invoice?.subtotal],
+        [defaultPpnLabel, invoice?.ppnAmount],
+      ];
+  summary.push([t("invoice.export.summary.total"), invoice?.grandTotal]);
+  const border = isMeiloonCustomer ? "border-2" : "border";
+  const summaryPadding = isMeiloonCustomer ? "py-1" : "py-0.5";
+  const footer = invoice && (
+    <div className={`mt-2 grid gap-3 ${isMeiloonCustomer ? "grid-cols-[0.9fr_0.8fr]" : "grid-cols-[0.86fr_0.68fr]"}`}>
+      <div className="space-y-2">
+        <div className={`${border} border-black px-2 py-1`}>
+          <p className="text-[13px]">{t("invoice.export.payment.title")}</p>
+          <div className="mt-0.5 grid grid-cols-[52px_10px_1fr] gap-x-1 text-[13px]">
+            <span>{t("invoice.export.payment.nameLabel")}</span>
+            <span>:</span>
+            <span>{paymentProfile.nama}</span>
+            <span>{t("invoice.export.payment.accountLabel")}</span>
+            <span>:</span>
+            <span>{paymentProfile.rekening}</span>
+            <span>{t("invoice.export.payment.bankLabel")}</span>
+            <span>:</span>
+            <span>{paymentProfile.bank}</span>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-[13px]">{t("invoice.export.noteTitle")}</p>
+          <ol className="mt-0.5 list-decimal pl-5 text-[13px] leading-[1.2]">
+            <li>{t("invoice.export.note.1")}</li>
+            <li>{t("invoice.export.note.2")}</li>
+            <li>{paymentTermNote}</li>
+          </ol>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className={`${border} border-black`}>
+          {summary.map(([label, amount]) => (
+            <div key={label} className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
+              <div className={`border-r border-black px-2 ${summaryPadding}`}>{label}</div>
+              <div className={`px-2 ${summaryPadding}`}>
+                <CurrencyTableValue value={formatPlainNumber(Number(amount || 0))} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className={`ml-auto w-[200px] text-center ${isMeiloonCustomer ? "pt-5" : "pt-4"}`}>
+          <p className="text-[13px]">{t("invoice.export.signature.regards")}</p>
+          <div className="h-[96px]" />
+        </div>
+      </div>
+    </div>
+  );
+
+  function renderTable(start: number, end: number, fillRemainingHeight: boolean) {
+    const props = { t, fillRemainingHeight, className: fillRemainingHeight ? "h-full" : "" };
+    return isMeiloonCustomer
+      ? <MeiloonInvoiceTable rows={meiloonRows.slice(start, end)} {...props} />
+      : <DefaultInvoiceTable rows={defaultRows.slice(start, end)} {...props} />;
+  }
+
+  useEffect(() => {
+    const root = measureRef.current;
+    if (!root || !invoice || isLoading) return;
+    let cancelled = false;
+
+    async function measure() {
+      await document.fonts.ready;
+      if (cancelled || !root || !invoice) return;
+      const table = root.querySelector<HTMLElement>("[data-invoice-natural-table]");
+      if (!table) return;
+
+      const heights = Array.from(table.querySelectorAll("tbody tr"), row => row.getBoundingClientRect().height);
+      // Includes the actual column headings and both outer borders of this template.
+      const tableOverhead = table.getBoundingClientRect().height - heights.reduce((sum, height) => sum + height, 0);
+      function availableHeight(kind: SheetKind) {
+        const slot = root?.querySelector(`[data-invoice-slot="${kind}"]`);
+        return Math.floor((slot?.getBoundingClientRect().height ?? 0) - tableOverhead);
+      }
+
+      const pages = paginateInvoice(heights, {
+        single: availableHeight("single"),
+        first: availableHeight("first"),
+        middle: availableHeight("middle"),
+        last: availableHeight("last"),
+      });
+      setLayout({ invoice, customer, locale, pages });
+    }
+
+    const frame = requestAnimationFrame(() => { void measure(); });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [invoice, customer, locale, isLoading]);
+
+  const pages = layout && layout.invoice === invoice && layout.customer === customer && layout.locale === locale
+    ? layout.pages
+    : null;
+  const sheetProps = { isMeiloon: isMeiloonCustomer, header, footer };
+
   return (
     <>
       <style jsx global>{`
@@ -1513,15 +892,6 @@ export default function InvoiceExportPage() {
         }
       `}</style>
 
-      {invoice ? (
-        <InvoicePaginationMeasure
-          defaultRows={defaultRows}
-          meiloonRows={meiloonRows}
-          onMeasure={handleInvoiceRowsMeasure}
-          t={t}
-        />
-      ) : null}
-
       <main className="export-normal-weight min-h-screen bg-slate-200/60 px-3 py-4 print:bg-white print:px-0 print:py-0">
         <div className="mx-auto flex w-full max-w-[8.5in] items-center justify-between gap-3 pb-4 print:hidden">
           <div>
@@ -1540,6 +910,7 @@ export default function InvoiceExportPage() {
             <button
               type="button"
               onClick={printDocumentWhenFontsReady}
+              disabled={isLoading || !pages}
               className="rounded-lg border border-sky-300 bg-sky-700 px-4 py-2 text-sm text-white hover:bg-sky-600"
             >
               {t("common.print")}
@@ -1557,7 +928,23 @@ export default function InvoiceExportPage() {
           </div>
         </div>
 
-        {isLoading ? (
+        {invoice && !isLoading && !errorMessage && (
+          <div
+            ref={measureRef}
+            aria-hidden="true"
+            className="invisible pointer-events-none fixed left-[-10000px] top-0 w-[8.5in] text-black tracking-[0.05em] print:hidden"
+            style={{ fontFamily: invoiceExportFontFamily }}
+          >
+            <div className={`text-[13px] leading-[1.18] ${isMeiloonCustomer ? "px-[5mm]" : "px-[4mm]"}`}>
+              <div data-invoice-natural-table>{renderTable(0, invoice.barang.length, false)}</div>
+            </div>
+            {(["single", "first", "middle", "last"] as const).map(kind => (
+              <InvoiceSheet key={kind} kind={kind} {...sheetProps} measuring />
+            ))}
+          </div>
+        )}
+
+        {isLoading || (invoice && !pages && !errorMessage) ? (
           <div className="mx-auto max-w-[8.5in] print:hidden">
             <ApiLoadingState />
           </div>
@@ -1565,456 +952,20 @@ export default function InvoiceExportPage() {
           <section className="mx-auto max-w-[8.5in] rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 print:hidden">
             <p>{errorMessage}</p>
           </section>
-        ) : invoice && isMeiloonCustomer ? (
-          <section
-            className={`invoice-print-page mx-auto w-full max-w-[8.5in] text-black tracking-[0.05em] print:max-w-none ${
-              meiloonPaginatedRows.isSinglePage
-                ? "flex h-[11in] min-h-[11in] flex-col bg-white shadow-xl print:h-[11in] print:min-h-[11in] print:shadow-none"
-                : "space-y-4 print:space-y-0"
-            }`}
-            style={{ fontFamily: invoiceExportFontFamily }}
-          >
+
+        ) : invoice && pages ? (
+          <div className="overflow-x-auto print:overflow-visible">
             <div
-              className={`invoice-print-page px-[5mm] py-[1cm] text-[13px] leading-[1.18] ${
-                meiloonPaginatedRows.isSinglePage
-                  ? "flex min-h-0 flex-1 flex-col"
-                  : "flex h-[11in] min-h-[11in] flex-col break-after-page bg-white shadow-xl print:break-after-page print:shadow-none"
-              }`}
+              className="mx-auto w-[8.5in] space-y-4 text-black tracking-[0.05em] print:space-y-0"
+              style={{ fontFamily: invoiceExportFontFamily }}
             >
-              <div className="flex items-start justify-between gap-8 pt-4">
-                <div className="max-w-[58%]">
-                  <p className="text-[17px]">{companyProfile.name}</p>
-                  {companyProfile.addressLines.map((line) => (
-                    <p key={line} className="text-[13px] leading-[1.18]">
-                      {line}
-                    </p>
-                  ))}
-                </div>
-
-                <div className="shrink-0 pt-3 text-[13px]">
-                  <div className="grid grid-cols-[86px_12px_1fr] gap-x-1">
-                    <span>{t("invoice.export.tanggalLabel")}</span>
-                    <span>:</span>
-                    <span>{templateDate}</span>
-                    <span>{t("invoice.export.noInvoiceLabel")}</span>
-                    <span>:</span>
-                    <span>{invoice.noInvoice || "-"}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-1 border-t-2 border-black pt-1">
-                <div className="flex items-center justify-between">
-                  <p className="text-[13px] italic">{t("invoice.export.customerLabel")}</p>
-                  <p className="text-[17px] italic">{t("invoice.export.title")}</p>
-                </div>
-
-                <div className="mt-0.5 w-[50%] border-2 border-black px-1.5 py-0.5">
-                  <p className="text-[13px] leading-[1.1]">{meiloonCustomerNameValue || meiloonInvoiceProfile.name}</p>
-                  <p className="text-[13px] leading-[1.12]">
-                    {t("invoice.export.customerNpwpLabel")} : {String(customer?.npwp || "").trim() || meiloonInvoiceProfile.npwp}
-                  </p>
-                  <p className="whitespace-pre-line text-[13px] leading-[1.12]">{meiloonCustomerAddress}</p>
-                  <p className="text-[13px] leading-[1.12]">ATTN : {meiloonCustomerAttn || meiloonInvoiceProfile.attnFallback}</p>
-                </div>
-              </div>
-
-              <div className="mt-1 min-h-0 flex-1">
-                <MeiloonInvoiceTable
-                  rows={meiloonPaginatedRows.firstPageRows}
-                  t={t}
-                  className="h-full"
-                  fillRemainingHeight
-                />
-              </div>
+              {pages.map(({ kind, start, end }) => (
+                <InvoiceSheet key={`${kind}-${start}`} kind={kind} {...sheetProps}>
+                  {(kind !== "last" || end > start) && renderTable(start, end, kind !== "last")}
+                </InvoiceSheet>
+              ))}
             </div>
-
-            {meiloonPaginatedRows.isSinglePage ? (
-              <div className="shrink-0 px-[5mm] pb-[1cm] text-[13px] leading-[1.18]">
-                <div className="mt-2 grid grid-cols-[0.9fr_0.8fr] gap-3">
-                  <div className="space-y-2">
-                    <div className="border-2 border-black px-2 py-1">
-                      <p className="text-[13px]">{t("invoice.export.payment.title")}</p>
-                      <div className="mt-0.5 grid grid-cols-[52px_10px_1fr] gap-x-1 text-[13px]">
-                        <span>{t("invoice.export.payment.nameLabel")}</span>
-                        <span>:</span>
-                        <span>{paymentProfile.nama}</span>
-                        <span>{t("invoice.export.payment.accountLabel")}</span>
-                        <span>:</span>
-                        <span>{paymentProfile.rekening}</span>
-                        <span>{t("invoice.export.payment.bankLabel")}</span>
-                        <span>:</span>
-                        <span>{paymentProfile.bank}</span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <p className="text-[13px]">{t("invoice.export.noteTitle")}</p>
-                      <ol className="mt-0.5 list-decimal pl-5 text-[13px] leading-[1.2]">
-                        <li>{t("invoice.export.note.1")}</li>
-                        <li>{t("invoice.export.note.2")}</li>
-                        <li>{paymentTermNote}</li>
-                      </ol>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="border-2 border-black">
-                      <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                        <div className="border-r border-black px-2 py-1">{t("invoice.export.summary.subtotal")}</div>
-                        <div className="px-2 py-1">
-                          <CurrencyTableValue value={formatPlainNumber(Number(invoice.subtotal || 0))} />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                        <div className="border-r border-black px-2 py-1">
-                          {t("invoice.export.summary.dppNilaiLain", { ratio: dppRatio })}
-                        </div>
-                        <div className="px-2 py-1">
-                          <CurrencyTableValue value={formatPlainNumber(dppValue)} />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                        <div className="border-r border-black px-2 py-1">
-                          {t("invoice.export.summary.ppn", { rate: meiloonPpnRate })}
-                        </div>
-                        <div className="px-2 py-1">
-                          <CurrencyTableValue value={formatPlainNumber(meiloonPpnAmount)} />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-[1fr_150px] text-[13px]">
-                        <div className="border-r border-black px-2 py-1">{t("invoice.export.summary.total")}</div>
-                        <div className="px-2 py-1">
-                          <CurrencyTableValue value={formatPlainNumber(Number(invoice.grandTotal || 0))} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="ml-auto w-[200px] pt-5 text-center">
-                      <p className="text-[13px]">{t("invoice.export.signature.regards")}</p>
-                      <div className="h-[96px]" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <>
-                {meiloonPaginatedRows.middlePages.map((pageRows, pageIndex) => (
-                  <div
-                    key={`meiloon-middle-page-${pageIndex}`}
-                    className="invoice-print-page flex h-[11in] min-h-[11in] flex-col break-after-page bg-white px-[5mm] py-[1cm] text-[13px] leading-[1.18] shadow-xl print:break-after-page print:shadow-none"
-                  >
-                    <div className="min-h-0 flex-1">
-                      <MeiloonInvoiceTable
-                        rows={pageRows}
-                        t={t}
-                        className="h-full"
-                        fillRemainingHeight
-                      />
-                    </div>
-                  </div>
-                ))}
-
-                <div className="invoice-print-page flex h-[11in] min-h-[11in] flex-col bg-white px-[5mm] py-[1cm] text-[13px] leading-[1.18] shadow-xl print:shadow-none">
-                  {meiloonPaginatedRows.lastPageRows.length > 0 ? (
-                    <MeiloonInvoiceTable
-                      rows={meiloonPaginatedRows.lastPageRows}
-                      t={t}
-                    />
-                  ) : null}
-
-                  <div className="mt-2 grid grid-cols-[0.9fr_0.8fr] gap-3">
-                    <div className="space-y-2">
-                      <div className="border-2 border-black px-2 py-1">
-                        <p className="text-[13px]">{t("invoice.export.payment.title")}</p>
-                        <div className="mt-0.5 grid grid-cols-[52px_10px_1fr] gap-x-1 text-[13px]">
-                          <span>{t("invoice.export.payment.nameLabel")}</span>
-                          <span>:</span>
-                          <span>{paymentProfile.nama}</span>
-                          <span>{t("invoice.export.payment.accountLabel")}</span>
-                          <span>:</span>
-                          <span>{paymentProfile.rekening}</span>
-                          <span>{t("invoice.export.payment.bankLabel")}</span>
-                          <span>:</span>
-                          <span>{paymentProfile.bank}</span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <p className="text-[13px]">{t("invoice.export.noteTitle")}</p>
-                        <ol className="mt-0.5 list-decimal pl-5 text-[13px] leading-[1.2]">
-                          <li>{t("invoice.export.note.1")}</li>
-                          <li>{t("invoice.export.note.2")}</li>
-                          <li>{paymentTermNote}</li>
-                        </ol>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="border-2 border-black">
-                        <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                          <div className="border-r border-black px-2 py-1">{t("invoice.export.summary.subtotal")}</div>
-                          <div className="px-2 py-1">
-                            <CurrencyTableValue value={formatPlainNumber(Number(invoice.subtotal || 0))} />
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                          <div className="border-r border-black px-2 py-1">
-                            {t("invoice.export.summary.dppNilaiLain", { ratio: dppRatio })}
-                          </div>
-                          <div className="px-2 py-1">
-                            <CurrencyTableValue value={formatPlainNumber(dppValue)} />
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                          <div className="border-r border-black px-2 py-1">
-                            {t("invoice.export.summary.ppn", { rate: meiloonPpnRate })}
-                          </div>
-                          <div className="px-2 py-1">
-                            <CurrencyTableValue value={formatPlainNumber(meiloonPpnAmount)} />
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-[1fr_150px] text-[13px]">
-                          <div className="border-r border-black px-2 py-1">{t("invoice.export.summary.total")}</div>
-                          <div className="px-2 py-1">
-                            <CurrencyTableValue value={formatPlainNumber(Number(invoice.grandTotal || 0))} />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="ml-auto w-[200px] pt-5 text-center">
-                        <p className="text-[13px]">{t("invoice.export.signature.regards")}</p>
-                        <div className="h-[96px]" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-          </section>
-        ) : invoice ? (
-          <section
-            className={`invoice-print-page mx-auto w-full max-w-[8.5in] text-black tracking-[0.05em] print:max-w-none ${
-              defaultPaginatedRows.isSinglePage
-                ? "flex h-[11in] min-h-[11in] flex-col bg-white shadow-xl print:h-[11in] print:min-h-[11in] print:shadow-none"
-                : "space-y-4 print:space-y-0"
-            }`}
-            style={{ fontFamily: invoiceExportFontFamily }}
-          >
-            <div
-              className={`invoice-print-page px-[4mm] py-[1cm] text-[13px] leading-[1.18] ${
-                defaultPaginatedRows.isSinglePage
-                  ? "flex min-h-0 flex-1 flex-col"
-                  : "flex h-[11in] min-h-[11in] flex-col break-after-page bg-white shadow-xl print:break-after-page print:shadow-none"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-8 pt-3">
-                <div className="max-w-[58%]">
-                  <p className="text-[17px]">{companyProfile.name}</p>
-                  {companyProfile.addressLines.map((line) => (
-                    <p key={line} className="text-[13px] leading-[1.18]">
-                      {line}
-                    </p>
-                  ))}
-                </div>
-
-                <div className="shrink-0 pt-2 text-[13px]">
-                  <div className="grid grid-cols-[86px_12px_1fr] gap-x-1">
-                    <span>{t("invoice.export.tanggalLabel")}</span>
-                    <span>:</span>
-                    <span>{templateDate}</span>
-                    <span>{t("invoice.export.noInvoiceLabel")}</span>
-                    <span>:</span>
-                    <span>{invoice.noInvoice || "-"}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-1 border-t-2 border-black pt-1">
-                <div className="flex items-center justify-between">
-                  <p className="text-[13px] italic">{t("invoice.export.customerLabel")}</p>
-                  <p className="text-[17px] italic">{t("invoice.export.title")}</p>
-                </div>
-
-              <div className="mt-0.5 grid grid-cols-[50%_1fr] gap-3">
-                  <div className="border border-black px-1.5 py-0.5">
-                    <p className="text-[13px] leading-[1.1]">{customerName || "-"}</p>
-                    <p className="text-[13px] leading-[1.12]">
-                      {t("invoice.export.customerNpwpLabel")} : {customerNpwp}
-                    </p>
-                    <p className="whitespace-pre-line text-[13px] leading-[1.12]">{customerAddress || "-"}</p>
-                  </div>
-
-                  <div className="pl-[26%] pt-0.5 text-[13px]">
-                    <div className="grid grid-cols-[88px_8px_1fr] gap-x-0">
-                      <span>{t("invoice.export.noPoLabel")}</span>
-                      <span>:</span>
-                      <span>{invoice.noPo || "-"}</span>
-                      <span>{t("invoice.export.noSuratJalanLabel")}</span>
-                      <span>:</span>
-                      <span>{noSuratJalanLabel || "-"}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-1 min-h-0 flex-1">
-                <DefaultInvoiceTable
-                  rows={defaultPaginatedRows.firstPageRows}
-                  t={t}
-                  className="h-full"
-                  fillRemainingHeight
-                />
-              </div>
-            </div>
-
-            {defaultPaginatedRows.isSinglePage ? (
-              <div className="shrink-0 px-[4mm] pb-[1cm] text-[13px] leading-[1.18]">
-                <div className="mt-2 grid grid-cols-[0.86fr_0.68fr] gap-3">
-                  <div className="space-y-2">
-                    <div className="border border-black px-2 py-1">
-                      <p className="text-[13px]">{t("invoice.export.payment.title")}</p>
-                      <div className="mt-0.5 grid grid-cols-[52px_10px_1fr] gap-x-1 text-[13px]">
-                        <span>{t("invoice.export.payment.nameLabel")}</span>
-                        <span>:</span>
-                        <span>{paymentProfile.nama}</span>
-                        <span>{t("invoice.export.payment.accountLabel")}</span>
-                        <span>:</span>
-                        <span>{paymentProfile.rekening}</span>
-                        <span>{t("invoice.export.payment.bankLabel")}</span>
-                        <span>:</span>
-                        <span>{paymentProfile.bank}</span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <p className="text-[13px]">{t("invoice.export.noteTitle")}</p>
-                      <ol className="mt-0.5 list-decimal pl-5 text-[13px] leading-[1.2]">
-                        <li>{t("invoice.export.note.1")}</li>
-                        <li>{t("invoice.export.note.2")}</li>
-                        <li>{paymentTermNote}</li>
-                      </ol>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="border border-black">
-                      <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                        <div className="border-r border-black px-2 py-0.5">{defaultBeforeTaxTotalLabel}</div>
-                        <div className="px-2 py-0.5">
-                          <CurrencyTableValue value={formatPlainNumber(Number(invoice.subtotal || 0))} />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                        <div className="border-r border-black px-2 py-0.5">
-                          {defaultPpnLabel}
-                        </div>
-                        <div className="px-2 py-0.5">
-                          <CurrencyTableValue value={formatPlainNumber(Number(invoice.ppnAmount || 0))} />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-[1fr_150px] text-[13px]">
-                        <div className="border-r border-black px-2 py-0.5">{t("invoice.export.summary.total")}</div>
-                        <div className="px-2 py-0.5">
-                          <CurrencyTableValue value={formatPlainNumber(Number(invoice.grandTotal || 0))} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="ml-auto w-[200px] pt-4 text-center">
-                      <p className="text-[13px]">{t("invoice.export.signature.regards")}</p>
-                      <div className="h-[96px]" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <>
-                {defaultPaginatedRows.middlePages.map((pageRows, pageIndex) => (
-                  <div
-                    key={`default-middle-page-${pageIndex}`}
-                    className="invoice-print-page flex h-[11in] min-h-[11in] flex-col break-after-page bg-white px-[4mm] py-[1cm] text-[13px] leading-[1.18] shadow-xl print:break-after-page print:shadow-none"
-                  >
-                    <div className="min-h-0 flex-1">
-                      <DefaultInvoiceTable
-                        rows={pageRows}
-                        t={t}
-                        className="h-full"
-                        fillRemainingHeight
-                      />
-                    </div>
-                  </div>
-                ))}
-
-                <div className="invoice-print-page flex h-[11in] min-h-[11in] flex-col bg-white px-[4mm] py-[1cm] text-[13px] leading-[1.18] shadow-xl print:shadow-none">
-                  {defaultPaginatedRows.lastPageRows.length > 0 ? (
-                    <DefaultInvoiceTable
-                      rows={defaultPaginatedRows.lastPageRows}
-                      t={t}
-                    />
-                  ) : null}
-
-                  <div className="mt-2 grid grid-cols-[0.86fr_0.68fr] gap-3">
-                    <div className="space-y-2">
-                      <div className="border border-black px-2 py-1">
-                        <p className="text-[13px]">{t("invoice.export.payment.title")}</p>
-                        <div className="mt-0.5 grid grid-cols-[52px_10px_1fr] gap-x-1 text-[13px]">
-                          <span>{t("invoice.export.payment.nameLabel")}</span>
-                          <span>:</span>
-                          <span>{paymentProfile.nama}</span>
-                          <span>{t("invoice.export.payment.accountLabel")}</span>
-                          <span>:</span>
-                          <span>{paymentProfile.rekening}</span>
-                          <span>{t("invoice.export.payment.bankLabel")}</span>
-                          <span>:</span>
-                          <span>{paymentProfile.bank}</span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <p className="text-[13px]">{t("invoice.export.noteTitle")}</p>
-                        <ol className="mt-0.5 list-decimal pl-5 text-[13px] leading-[1.2]">
-                          <li>{t("invoice.export.note.1")}</li>
-                          <li>{t("invoice.export.note.2")}</li>
-                          <li>{paymentTermNote}</li>
-                        </ol>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="border border-black">
-                        <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                          <div className="border-r border-black px-2 py-0.5">{defaultBeforeTaxTotalLabel}</div>
-                          <div className="px-2 py-0.5">
-                            <CurrencyTableValue value={formatPlainNumber(Number(invoice.subtotal || 0))} />
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-[1fr_150px] border-b border-black text-[13px] last:border-b-0">
-                          <div className="border-r border-black px-2 py-0.5">
-                            {defaultPpnLabel}
-                          </div>
-                          <div className="px-2 py-0.5">
-                            <CurrencyTableValue value={formatPlainNumber(Number(invoice.ppnAmount || 0))} />
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-[1fr_150px] text-[13px]">
-                          <div className="border-r border-black px-2 py-0.5">{t("invoice.export.summary.total")}</div>
-                          <div className="px-2 py-0.5">
-                            <CurrencyTableValue value={formatPlainNumber(Number(invoice.grandTotal || 0))} />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="ml-auto w-[200px] pt-4 text-center">
-                        <p className="text-[13px]">{t("invoice.export.signature.regards")}</p>
-                        <div className="h-[96px]" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-          </section>
+          </div>
         ) : null}
       </main>
     </>

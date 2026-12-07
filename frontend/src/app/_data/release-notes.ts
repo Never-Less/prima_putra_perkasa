@@ -15,6 +15,22 @@ export type ReleaseNote = {
 // Urutkan dari rilis terbaru. Tambahkan satu entry pada setiap commit perubahan aplikasi.
 export const releaseNotes: ReleaseNote[] = [
   {
+    id: "2026-12-07-invoice-print-pagination",
+    version: "2026.12.07",
+    date: "2026-12-07",
+    title: "Perbaikan Pemisahan Halaman Invoice",
+    summary: "Nama barang yang terdiri dari beberapa baris tetap terbaca saat dicetak di dekat batas halaman.",
+    sections: [
+      {
+        title: "Export Invoice",
+        changes: [
+          "Pratinjau dan hasil cetak memakai tata letak yang sama untuk invoice standar dan Meiloon.",
+          "Jika ruang tersisa terlalu sempit, baris barang dipindahkan utuh ke halaman berikutnya dengan memperhitungkan ruang untuk ringkasan pembayaran.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-10-19-supplier-address-status",
     version: "2026.10.19",
     date: "2026-10-19",
