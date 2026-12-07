@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ExportTableTextSize } from "../../../_components/export-table-text-size";
 import { useI18n } from "../../../_i18n/provider";
 import { formatAppUppercaseDate } from "../../../_lib/date";
 import { decodeHtmlEntities } from "../../../_lib/html-entities";
@@ -805,6 +806,7 @@ function SuratJalanMeasurePage({
 }
 
 type SuratJalanPaginationMeasureProps = {
+  textSize: ExportTableTextSize;
   templateRows: TemplateRow[];
   meiloonRows: MeiloonTemplateRow[];
   pageWidth: string;
@@ -817,6 +819,7 @@ type SuratJalanPaginationMeasureProps = {
 };
 
 function SuratJalanPaginationMeasure({
+  textSize,
   templateRows,
   meiloonRows,
   pageWidth,
@@ -938,6 +941,7 @@ function SuratJalanPaginationMeasure({
       }
     };
   }, [
+    textSize,
     defaultColumnWidths.jumlah,
     defaultColumnWidths.no,
     meiloonColumnWidths.kodeDepartemen,
@@ -992,7 +996,7 @@ function SuratJalanPaginationMeasure({
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="text-[15px]">
               {templateRows.map((row, index) => (
                 <tr
                   key={`template-measure-row-${index}`}
@@ -1001,8 +1005,8 @@ function SuratJalanPaginationMeasure({
                   }`.trim()}
                   data-surat-jalan-export-row="default"
                 >
-                  <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.no}</td>
-                  <td className="border-r border-black px-2 align-middle text-[15px]">
+                  <td className="border-r border-black px-1 text-center align-middle">{row.no}</td>
+                  <td className="border-r border-black px-2 align-middle">
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                       <span className="whitespace-normal break-words">
                         {row.namaBarang}
@@ -1010,7 +1014,7 @@ function SuratJalanPaginationMeasure({
                       <span className="shrink-0">{row.kodeDepartemen}</span>
                     </div>
                   </td>
-                  <td className="px-2 text-center align-middle text-[15px]">{row.jumlah}</td>
+                  <td className="px-2 text-center align-middle">{row.jumlah}</td>
                 </tr>
               ))}
             </tbody>
@@ -1064,7 +1068,7 @@ function SuratJalanPaginationMeasure({
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="text-[15px]">
               {meiloonRows.map((row, index) => (
                 <tr
                   key={`meiloon-measure-row-${index}`}
@@ -1073,18 +1077,18 @@ function SuratJalanPaginationMeasure({
                   }`.trim()}
                   data-surat-jalan-export-row="meiloon"
                 >
-                  <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.no}</td>
-                  <td className="whitespace-normal break-words border-r border-black px-1.5 align-middle text-[15px]">
+                  <td className="border-r border-black px-1 text-center align-middle">{row.no}</td>
+                  <td className="whitespace-normal break-words border-r border-black px-1.5 align-middle">
                     {row.namaBarang}
                   </td>
-                  <td className="border-r border-black px-1.5 align-middle whitespace-pre-line text-[15px]">
+                  <td className="border-r border-black px-1.5 align-middle whitespace-pre-line">
                     {row.spesifikasi}
                   </td>
-                  <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.qty}</td>
-                  <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.unit}</td>
-                  <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.kodeDepartemen}</td>
-                  <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.ttdPenerima}</td>
-                  <td className="px-1 text-center align-middle text-[15px]">{row.note}</td>
+                  <td className="border-r border-black px-1 text-center align-middle">{row.qty}</td>
+                  <td className="border-r border-black px-1 text-center align-middle">{row.unit}</td>
+                  <td className="border-r border-black px-1 text-center align-middle">{row.kodeDepartemen}</td>
+                  <td className="border-r border-black px-1 text-center align-middle">{row.ttdPenerima}</td>
+                  <td className="px-1 text-center align-middle">{row.note}</td>
                 </tr>
               ))}
             </tbody>
@@ -1119,6 +1123,7 @@ function SuratJalanPaginationMeasure({
 }
 
 type SuratJalanExportDocumentProps = {
+  textSize: ExportTableTextSize;
   suratJalan: SuratJalanItem;
   customer: ExportCustomer;
   paperSize?: SuratJalanExportPaperSize;
@@ -1126,6 +1131,7 @@ type SuratJalanExportDocumentProps = {
 };
 
 export function SuratJalanExportDocument({
+  textSize,
   suratJalan,
   customer,
   paperSize = "half",
@@ -1268,6 +1274,7 @@ export function SuratJalanExportDocument({
   }, []);
   const paginationMeasure = (
     <SuratJalanPaginationMeasure
+      textSize={textSize}
       templateRows={templateRows}
       meiloonRows={meiloonTemplateRows}
       pageWidth={pageWidth}
@@ -1428,7 +1435,7 @@ export function SuratJalanExportDocument({
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="text-[15px]">
                   {pageRows.map((row, index) => (
                     <tr
                       key={`meiloon-template-row-${index}`}
@@ -1436,18 +1443,18 @@ export function SuratJalanExportDocument({
                         isRowEmpty(row) ? "h-[21px]" : ""
                       }`.trim()}
                     >
-                      <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.no}</td>
-                      <td className="whitespace-normal break-words border-r border-black px-1.5 align-middle text-[15px]">
+                      <td className="border-r border-black px-1 text-center align-middle">{row.no}</td>
+                      <td className="whitespace-normal break-words border-r border-black px-1.5 align-middle">
                         {row.namaBarang}
                       </td>
-                      <td className="border-r border-black px-1.5 align-middle whitespace-pre-line text-[15px]">
+                      <td className="border-r border-black px-1.5 align-middle whitespace-pre-line">
                         {row.spesifikasi}
                       </td>
-                      <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.qty}</td>
-                      <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.unit}</td>
-                      <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.kodeDepartemen}</td>
-                      <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.ttdPenerima}</td>
-                      <td className="px-1 text-center align-middle text-[15px]">{row.note}</td>
+                      <td className="border-r border-black px-1 text-center align-middle">{row.qty}</td>
+                      <td className="border-r border-black px-1 text-center align-middle">{row.unit}</td>
+                      <td className="border-r border-black px-1 text-center align-middle">{row.kodeDepartemen}</td>
+                      <td className="border-r border-black px-1 text-center align-middle">{row.ttdPenerima}</td>
+                      <td className="px-1 text-center align-middle">{row.note}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1573,7 +1580,7 @@ export function SuratJalanExportDocument({
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="text-[15px]">
                 {pageRows.map((row, index) => (
                   <tr
                     key={`template-row-${index}`}
@@ -1581,8 +1588,8 @@ export function SuratJalanExportDocument({
                       isRowEmpty(row) ? "h-[21px]" : ""
                     }`.trim()}
                   >
-                    <td className="border-r border-black px-1 text-center align-middle text-[15px]">{row.no}</td>
-                    <td className="border-r border-black px-2 align-middle text-[15px]">
+                    <td className="border-r border-black px-1 text-center align-middle">{row.no}</td>
+                    <td className="border-r border-black px-2 align-middle">
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                         <span className="whitespace-normal break-words">
                           {row.namaBarang}
@@ -1590,7 +1597,7 @@ export function SuratJalanExportDocument({
                         <span className="shrink-0">{row.kodeDepartemen}</span>
                       </div>
                     </td>
-                    <td className="px-2 text-center align-middle text-[15px]">{row.jumlah}</td>
+                    <td className="px-2 text-center align-middle">{row.jumlah}</td>
                   </tr>
                 ))}
               </tbody>

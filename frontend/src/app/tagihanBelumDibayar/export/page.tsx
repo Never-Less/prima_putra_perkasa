@@ -4,6 +4,7 @@ import { usePageTitle } from "../../_hooks/use-page-title";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useExportTableTextSize } from "../../_components/export-table-text-size";
 import { ApiLoadingState } from "../../_components/api-loading-state";
 import { ExportCurrencyValue } from "../../_components/export-currency-value";
 import { useI18n } from "../../_i18n/provider";
@@ -74,6 +75,7 @@ function formatMonthLabel(value: string, locale: "id" | "en") {
 
 export default function OutstandingExportPage() {
   const { locale, t } = useI18n();
+  const { textSize, textSizeControl } = useExportTableTextSize();
   const router = useRouter();
   const searchParams = useSearchParams();
   const year = String(searchParams.get("year") || "").trim();
@@ -215,14 +217,15 @@ export default function OutstandingExportPage() {
         }
       `}</style>
 
-      <main className="export-normal-weight min-h-screen bg-slate-100 px-4 py-4 print:bg-white print:px-0 print:py-0">
+      <main data-export-table-size={textSize} className="export-normal-weight min-h-screen bg-slate-100 px-4 py-4 print:bg-white print:px-0 print:py-0">
         <div className="mx-auto max-w-[1000px] space-y-4 print:max-w-none">
           <header className="sticky top-0 z-50 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur print:hidden">
             <div>
               <h1 className="text-xl text-slate-900">{t("outstanding.exportPage.title")}</h1>
               <p className="mt-1 text-sm text-slate-600">{t("outstanding.exportPage.description")}</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {textSizeControl}
               <button type="button" onClick={() => window.print()} className="rounded-lg bg-sky-700 px-4 py-2 text-sm text-white hover:bg-sky-600">
                 {t("common.print")}
               </button>

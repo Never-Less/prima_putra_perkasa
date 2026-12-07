@@ -4,6 +4,7 @@ import { usePageTitle } from "../../_hooks/use-page-title";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useExportTableTextSize } from "../../_components/export-table-text-size";
 import { ApiLoadingState } from "../../_components/api-loading-state";
 import { ExportCurrencyValue } from "../../_components/export-currency-value";
 import { useI18n } from "../../_i18n/provider";
@@ -569,6 +570,7 @@ function toFinancialReportExcelRow(row: FinancialReportRow): ExcelCellValue[] {
 
 export default function LaporanKeuanganExportPage() {
   const { locale, t } = useI18n();
+  const { textSize, textSizeControl } = useExportTableTextSize();
   const router = useRouter();
   const searchParams = useSearchParams();
   const reportMode: ReportMode =
@@ -1071,7 +1073,7 @@ export default function LaporanKeuanganExportPage() {
         }
       `}</style>
 
-      <main className="export-normal-weight laporan-keuangan-export min-h-screen bg-slate-100 px-4 py-4 print:bg-white print:px-0 print:py-0">
+      <main data-export-table-size={textSize} className="export-normal-weight laporan-keuangan-export min-h-screen bg-slate-100 px-4 py-4 print:bg-white print:px-0 print:py-0">
         <div className="mx-auto max-w-[1280px] space-y-4 print:max-w-none">
           <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm print:hidden">
             <div>
@@ -1084,7 +1086,7 @@ export default function LaporanKeuanganExportPage() {
                 )}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleExportExcel}
@@ -1093,6 +1095,7 @@ export default function LaporanKeuanganExportPage() {
               >
                 {t("common.exportExcel")}
               </button>
+              {textSizeControl}
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -1241,7 +1244,7 @@ export default function LaporanKeuanganExportPage() {
                           </td>
                         </tr>
                       ))}
-                      <tr className="bg-amber-100">
+                      <tr data-export-summary className="bg-amber-100">
                         <td className="truncate border border-slate-300 px-2 py-1 align-top">
                           {t("laporanKeuangan.yearlyTable.total")}
                         </td>
@@ -1318,7 +1321,11 @@ export default function LaporanKeuanganExportPage() {
                                   : "";
 
                         return (
-                          <tr key={`${row.kind}-${index}`} className={`${rowClassName} ${isSpacer ? "h-6" : ""}`}>
+                          <tr
+                            key={`${row.kind}-${index}`}
+                            data-export-summary={["invoice", "invoiceDetail", "stock", "operational"].includes(row.kind) ? undefined : true}
+                            className={`${rowClassName} ${isSpacer ? "h-6" : ""}`}
+                          >
                             <td className="whitespace-nowrap border border-slate-300 px-2 py-1 text-center align-top">{row.date || ""}</td>
                             <td className={`break-words border border-slate-300 px-2 py-1 align-top ${
                               row.kind === "invoiceDetail" || row.kind === "stock" ? "pl-8" : ""

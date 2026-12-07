@@ -15,6 +15,27 @@ export type ReleaseNote = {
 // Urutkan dari rilis terbaru. Tambahkan satu entry pada setiap commit perubahan aplikasi.
 export const releaseNotes: ReleaseNote[] = [
   {
+    id: "2026-12-07-export-table-text-size",
+    version: "2026.12.07",
+    date: "2026-12-07",
+    title: "Ukuran Teks Isi Tabel pada Dokumen dan Laporan",
+    summary: "Ukuran teks isi tabel kini dapat dipilih saat melihat pratinjau, mencetak dokumen, atau menyimpannya sebagai PDF.",
+    sections: [
+      {
+        title: "Pratinjau dan Cetak",
+        changes: [
+          "Standar memakai ukuran asli setiap template. Kecil mengurangi ukuran teks sebesar 2 px dan Besar menambahnya sebesar 2 px.",
+        ],
+      },
+      {
+        title: "Invoice dan Surat Jalan",
+        changes: [
+          "Pembagian halaman dihitung ulang saat ukuran teks berubah agar baris barang mendapat ruang sesuai kebutuhan.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-07-invoice-print-pagination",
     version: "2026.12.07",
     date: "2026-12-07",
