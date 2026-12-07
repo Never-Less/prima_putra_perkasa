@@ -4,6 +4,7 @@ import { usePageTitle } from "../../../_hooks/use-page-title";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useExportTableTextSize } from "../../../_components/export-table-text-size";
 import { ApiLoadingState } from "../../../_components/api-loading-state";
 import { ApiRequestError } from "../../../_lib/api-client";
 import { printDocumentWhenFontsReady } from "../../../_lib/print";
@@ -17,6 +18,7 @@ import {
 
 export default function SuratJalanNoPoExportPage() {
   const { t } = useI18n();
+  const { textSize, textSizeControl } = useExportTableTextSize();
   const router = useRouter();
   const searchParams = useSearchParams();
   const noPo = useMemo(() => String(searchParams.get("noPo") || "").trim(), [searchParams]);
@@ -157,7 +159,7 @@ export default function SuratJalanNoPoExportPage() {
         }
       `}</style>
 
-      <main className="export-normal-weight min-h-screen bg-slate-200/60 px-3 py-4 print:bg-white print:px-0 print:py-0">
+      <main data-export-table-size={textSize} className="export-normal-weight min-h-screen bg-slate-200/60 px-3 py-4 print:bg-white print:px-0 print:py-0">
         <div className="mx-auto flex w-full max-w-[24cm] items-center justify-between gap-3 pb-4 print:hidden">
           <div>
             <h1 className="text-lg text-slate-900">
@@ -201,6 +203,7 @@ export default function SuratJalanNoPoExportPage() {
                 })}
               </div>
             </div>
+            {textSizeControl}
             <button
               type="button"
               onClick={printDocumentWhenFontsReady}
@@ -237,6 +240,7 @@ export default function SuratJalanNoPoExportPage() {
                 className="print:break-inside-avoid"
               >
                 <SuratJalanExportDocument
+                  textSize={textSize}
                   suratJalan={row}
                   customer={customerMap.get(row.idCustomer) || null}
                   paperSize={paperSize}

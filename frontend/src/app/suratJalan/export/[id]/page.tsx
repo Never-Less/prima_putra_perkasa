@@ -4,6 +4,7 @@ import { usePageTitle } from "../../../_hooks/use-page-title";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useExportTableTextSize } from "../../../_components/export-table-text-size";
 import { ApiLoadingState } from "../../../_components/api-loading-state";
 import { ApiRequestError } from "../../../_lib/api-client";
 import { printDocumentWhenFontsReady } from "../../../_lib/print";
@@ -17,6 +18,7 @@ import {
 
 export default function SuratJalanExportPage() {
   const { t } = useI18n();
+  const { textSize, textSizeControl } = useExportTableTextSize();
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const suratJalanId = String(params?.id || "").trim();
@@ -139,7 +141,7 @@ export default function SuratJalanExportPage() {
         }
       `}</style>
 
-      <main className="export-normal-weight min-h-screen bg-slate-200/60 px-3 py-4 print:bg-white print:px-0 print:py-0">
+      <main data-export-table-size={textSize} className="export-normal-weight min-h-screen bg-slate-200/60 px-3 py-4 print:bg-white print:px-0 print:py-0">
         <div className="mx-auto flex w-full max-w-[24cm] items-center justify-between gap-3 pb-4 print:hidden">
           <div>
             <h1 className="text-lg text-slate-900">{t("suratJalan.export.previewTitle")}</h1>
@@ -176,6 +178,7 @@ export default function SuratJalanExportPage() {
                 })}
               </div>
             </div>
+            {textSizeControl}
             <button
               type="button"
               onClick={printDocumentWhenFontsReady}
@@ -203,6 +206,7 @@ export default function SuratJalanExportPage() {
           </section>
         ) : suratJalan ? (
           <SuratJalanExportDocument
+            textSize={textSize}
             suratJalan={suratJalan}
             customer={customer}
             paperSize={paperSize}

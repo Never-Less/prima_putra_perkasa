@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { usePageTitle } from "../../../_hooks/use-page-title";
+import { useExportTableTextSize, type ExportTableTextSize } from "../../../_components/export-table-text-size";
 import { ApiLoadingState } from "../../../_components/api-loading-state";
 import { ExportCurrencyValue } from "../../../_components/export-currency-value";
 import { formatAppUppercaseDate } from "../../../_lib/date";
@@ -207,10 +208,9 @@ type DefaultInvoiceTableProps = CommonTemplateProps & {
 
 type CurrencyTableValueProps = {
   value: string;
-  className?: string;
 };
 
-function CurrencyTableValue({ value, className = "text-[13px] leading-none" }: CurrencyTableValueProps) {
+function CurrencyTableValue({ value }: CurrencyTableValueProps) {
   const normalizedValue = String(value || "").trim();
 
   if (!normalizedValue) {
@@ -218,7 +218,7 @@ function CurrencyTableValue({ value, className = "text-[13px] leading-none" }: C
   }
 
   return (
-    <ExportCurrencyValue value={normalizedValue} className={`whitespace-nowrap ${className}`.trim()} />
+    <ExportCurrencyValue value={normalizedValue} className="whitespace-nowrap leading-none" />
   );
 }
 
@@ -263,23 +263,23 @@ function DefaultInvoiceTable({
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="text-[13px]">
           {rows.map((row, index) => (
             <tr
               key={`default-invoice-row-${index}`}
               data-invoice-export-row="default"
             >
-              <td className="border-r border-black px-1 py-[3px] text-center align-top text-[13px] leading-none">{row.no}</td>
-              <td className="whitespace-normal break-words border-r border-black px-1.5 py-[3px] align-top text-[13px] leading-none">
+              <td className="border-r border-black px-1 py-[3px] text-center align-top leading-none">{row.no}</td>
+              <td className="whitespace-normal break-words border-r border-black px-1.5 py-[3px] align-top leading-none">
                 {row.namaBarang}
               </td>
-              <td className="border-r border-black px-1 py-[3px] text-center align-top text-[13px] leading-none">{row.qty}</td>
-              <td className="border-r border-black px-1 py-[3px] text-center align-top text-[13px] leading-none">{row.unit}</td>
-              <td className="border-r border-black px-1 py-[3px] text-right align-top text-[13px] leading-none">
-                <CurrencyTableValue value={row.hargaSatuan} className="text-[13px] leading-none" />
+              <td className="border-r border-black px-1 py-[3px] text-center align-top leading-none">{row.qty}</td>
+              <td className="border-r border-black px-1 py-[3px] text-center align-top leading-none">{row.unit}</td>
+              <td className="border-r border-black px-1 py-[3px] text-right align-top leading-none">
+                <CurrencyTableValue value={row.hargaSatuan} />
               </td>
-              <td className="px-1 py-[3px] text-right align-top text-[13px] leading-none">
-                <CurrencyTableValue value={row.jumlah} className="text-[13px] leading-none" />
+              <td className="px-1 py-[3px] text-right align-top leading-none">
+                <CurrencyTableValue value={row.jumlah} />
               </td>
             </tr>
           ))}
@@ -354,26 +354,26 @@ function MeiloonInvoiceTable({
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="text-[13px]">
           {rows.map((row, index) => (
             <tr
               key={`meiloon-invoice-row-${index}`}
               data-invoice-export-row="meiloon"
             >
-              <td className="border-r border-black px-1 py-[3px] text-center align-top text-[13px] leading-none">{row.no}</td>
-              <td className="whitespace-normal break-words border-r border-black px-1.5 py-[3px] align-top text-[13px] leading-none">
+              <td className="border-r border-black px-1 py-[3px] text-center align-top leading-none">{row.no}</td>
+              <td className="whitespace-normal break-words border-r border-black px-1.5 py-[3px] align-top leading-none">
                 {row.namaBarang}
               </td>
-              <td className="border-r border-black px-1.5 py-[3px] align-top text-[13px] leading-none whitespace-pre-line">{row.spesifikasi}</td>
-              <td className="border-r border-black px-1 py-[3px] text-center align-top text-[13px] leading-none">{row.unit}</td>
-              <td className="border-r border-black px-1 py-[3px] text-center align-top text-[13px] leading-none">{row.qty}</td>
-              <td className="border-r border-black px-1 py-[3px] text-right align-top text-[13px] leading-none">
-                <CurrencyTableValue value={row.hargaSatuan} className="text-[13px] leading-none" />
+              <td className="border-r border-black px-1.5 py-[3px] align-top leading-none whitespace-pre-line">{row.spesifikasi}</td>
+              <td className="border-r border-black px-1 py-[3px] text-center align-top leading-none">{row.unit}</td>
+              <td className="border-r border-black px-1 py-[3px] text-center align-top leading-none">{row.qty}</td>
+              <td className="border-r border-black px-1 py-[3px] text-right align-top leading-none">
+                <CurrencyTableValue value={row.hargaSatuan} />
               </td>
-              <td className="border-r border-black px-1 py-[3px] text-right align-top text-[13px] leading-none">
-                <CurrencyTableValue value={row.jumlah} className="text-[13px] leading-none" />
+              <td className="border-r border-black px-1 py-[3px] text-right align-top leading-none">
+                <CurrencyTableValue value={row.jumlah} />
               </td>
-              <td className="px-1 py-[3px] text-center align-top text-[13px] leading-none">{row.noPo}</td>
+              <td className="px-1 py-[3px] text-center align-top leading-none">{row.noPo}</td>
             </tr>
           ))}
           {fillRemainingHeight ? (
@@ -464,6 +464,7 @@ function InvoiceSheet({ kind, isMeiloon, header, footer, children, measuring }: 
 
 export default function InvoiceExportPage() {
   const { t, locale } = useI18n();
+  const { textSize, textSizeControl } = useExportTableTextSize();
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const invoiceId = String(params?.id || "").trim();
@@ -477,6 +478,7 @@ export default function InvoiceExportPage() {
     invoice: InvoiceItem;
     customer: CustomerItem | null;
     locale: string;
+    textSize: ExportTableTextSize;
     pages: InvoicePageRange[];
   } | null>(null);
 
@@ -845,7 +847,7 @@ export default function InvoiceExportPage() {
         middle: availableHeight("middle"),
         last: availableHeight("last"),
       });
-      setLayout({ invoice, customer, locale, pages });
+      setLayout({ invoice, customer, locale, textSize, pages });
     }
 
     const frame = requestAnimationFrame(() => { void measure(); });
@@ -853,9 +855,9 @@ export default function InvoiceExportPage() {
       cancelled = true;
       cancelAnimationFrame(frame);
     };
-  }, [invoice, customer, locale, isLoading]);
+  }, [invoice, customer, locale, isLoading, textSize]);
 
-  const pages = layout && layout.invoice === invoice && layout.customer === customer && layout.locale === locale
+  const pages = layout && layout.invoice === invoice && layout.customer === customer && layout.locale === locale && layout.textSize === textSize
     ? layout.pages
     : null;
   const sheetProps = { isMeiloon: isMeiloonCustomer, header, footer };
@@ -892,7 +894,7 @@ export default function InvoiceExportPage() {
         }
       `}</style>
 
-      <main className="export-normal-weight min-h-screen bg-slate-200/60 px-3 py-4 print:bg-white print:px-0 print:py-0">
+      <main data-export-table-size={textSize} className="export-normal-weight min-h-screen bg-slate-200/60 px-3 py-4 print:bg-white print:px-0 print:py-0">
         <div className="mx-auto flex w-full max-w-[8.5in] items-center justify-between gap-3 pb-4 print:hidden">
           <div>
             <h1 className="text-lg text-slate-900">{t("invoice.export.previewTitle")}</h1>
@@ -907,6 +909,7 @@ export default function InvoiceExportPage() {
             >
               {t("common.exportExcel")}
             </button>
+            {textSizeControl}
             <button
               type="button"
               onClick={printDocumentWhenFontsReady}

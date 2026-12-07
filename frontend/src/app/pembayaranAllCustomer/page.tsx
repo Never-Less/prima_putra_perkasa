@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useExportTableTextSize } from "../_components/export-table-text-size";
 import { ApiLoadingState } from "../_components/api-loading-state";
 import { AppDateInput } from "../_components/app-date-input";
 import { ExportCurrencyValue } from "../_components/export-currency-value";
@@ -152,6 +153,7 @@ function buildPaymentReportGroups(
 
 export default function PembayaranAllCustomerPage() {
   const { locale, t } = useI18n();
+  const { textSize, textSizeControl } = useExportTableTextSize();
   const searchParams = useSearchParams();
   const [queryDefaults] = useState(() => ({ month: getCurrentMonthValue(), search: "" }));
   const initialQuery = readPersistentQueryValues(searchParams, queryDefaults);
@@ -261,7 +263,7 @@ export default function PembayaranAllCustomerPage() {
         }
       `}</style>
 
-      <main className="export-normal-weight erp-page mx-auto min-h-screen max-w-7xl print:max-w-none print:px-0 print:py-0">
+      <main data-export-table-size={textSize} className="export-normal-weight erp-page mx-auto min-h-screen max-w-7xl print:max-w-none print:px-0 print:py-0">
         <section className="erp-panel p-4 print:hidden">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
@@ -312,6 +314,7 @@ export default function PembayaranAllCustomerPage() {
               >
                 {t("common.resetFilter")}
               </button>
+              {textSizeControl}
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -377,7 +380,7 @@ export default function PembayaranAllCustomerPage() {
                   <tbody>
                     {reportGroups.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="border border-black px-2 py-8 text-center text-sm">
+                        <td colSpan={5} className="border border-black px-2 py-8 text-center text-sm [--export-cell-size:var(--text-sm)]">
                           {t("pembayaranAllCustomer.empty")}
                         </td>
                       </tr>

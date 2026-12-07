@@ -291,6 +291,18 @@ body {
   z-index: 60;
 }
 
+[data-export-table-size="small"] {
+  --export-text-offset: -2px;
+}
+
+[data-export-table-size="large"] {
+  --export-text-offset: 2px;
+}
+
+[data-export-table-size]:not([data-export-table-size="standard"]) tbody > tr:not([data-export-summary]) > td {
+  font-size: calc(var(--export-cell-size, 1em) + var(--export-text-offset));
+}
+
 .export-normal-weight {
   font-weight: 400;
 }
@@ -554,6 +566,7 @@ body {
       border: 1px solid var(--table-border) !important;
       height: 31px;
       padding: 5px 8px !important;
+      --export-cell-size: 12px;
       font-size: 12px;
       font-weight: 600;
       line-height: 1.5;
