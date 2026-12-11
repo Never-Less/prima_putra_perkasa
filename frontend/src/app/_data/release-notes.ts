@@ -15,6 +15,22 @@ export type ReleaseNote = {
 // Urutkan dari rilis terbaru. Tambahkan satu entry pada setiap commit perubahan aplikasi.
 export const releaseNotes: ReleaseNote[] = [
   {
+    id: "2026-12-11-outstanding-report-print-layout",
+    version: "2026.12.11",
+    date: "2026-12-11",
+    title: "Tabel Laporan Piutang Lebih Ringkas",
+    summary: "Saat laporan dicetak atau disimpan sebagai PDF, tabel bulan berikutnya dapat dimulai di sisa ruang halaman dengan jarak pemisah antarbulan.",
+    sections: [
+      {
+        title: "Laporan Piutang",
+        changes: [
+          "Sel tabel lebih pendek sehingga lebih banyak baris invoice muat dalam satu halaman. Ukuran teks tetap mengikuti pilihan pratinjau.",
+          "Jika tabel berlanjut ke halaman berikutnya, setiap baris invoice tetap utuh dan total bulanan hanya muncul di akhir tabel.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-07-export-table-text-size",
     version: "2026.12.07",
     date: "2026-12-07",
