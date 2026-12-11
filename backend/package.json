@@ -17,7 +17,9 @@
     "migrate:pembelian-no-nota": "node scripts/migrate-pembelian-no-npwp-to-no-nota.js",
     "migrate:customer-payment-terms": "node scripts/apply-customer-payment-terms.js",
     "repair:sales-order-item-totals": "node scripts/repair-sales-order-item-totals.js",
-    "test": "echo \"No tests configured\""
+    "migrate:finance": "node scripts/migrate-finance.js",
+    "test:finance": "node --test services/finance/*.test.js",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",

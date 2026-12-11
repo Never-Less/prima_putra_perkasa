@@ -1,3 +1,4 @@
+const { FinanceOpenItem } = require("../../models/Finance");
 const { validateInvoiceIntegrity } = require("../../utils/invoice-integrity");
 const { documentMutation } = require("../../utils/document-mutation");
 const express = require("express");
@@ -27,6 +28,10 @@ router.put("/:id", documentMutation(async (req, res) => {
 
   if (!isValidId(id)) {
     return res.status(400).json({ message: "Data invoice yang dipilih tidak dapat dibuka." });
+  }
+
+  if (await FinanceOpenItem.exists({ kind: "receivable", sourceId: id, state: { $ne: "unposted" } })) {
+    return res.status(409).json({ message: "Dokumen sudah diposting di Finance. Batalkan posting melalui detail jurnal sebelum mengedit." });
   }
 
   const updates = {};

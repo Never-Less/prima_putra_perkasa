@@ -15,6 +15,7 @@ export const pageTitleKeys: Record<string, string> = {
   "/dashboardPenjualan": "nav.salesDashboard",
   "/dashboardFinance": "nav.financeDashboard",
   "/kasBank": "nav.cashLedger",
+  "/finance": "finance.title",
   "/pembelian": "nav.pembelian",
   "/laporanKeuangan": "nav.laporanKeuangan",
   "/pembayaranAllCustomer": "nav.pembayaranAllCustomer",

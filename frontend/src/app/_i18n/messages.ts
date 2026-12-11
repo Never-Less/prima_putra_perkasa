@@ -1,6 +1,7 @@
 import { supplierOnboardingMessages } from "./supplier-onboarding-messages";
 import { breakGlassMessages } from "./break-glass-messages";
 import { packingListMessages } from "./packing-list-messages";
+import { financeMessages } from "./finance-messages";
 
 export const supportedLocales = ["id", "en"] as const;
 
@@ -17,6 +18,7 @@ export const messages: Record<Locale, MessageDictionary> = {
     ...supplierOnboardingMessages.id,
     ...breakGlassMessages.id,
     ...packingListMessages.id,
+    ...financeMessages.id,
     "suratJalan.postCreateModal.title": "Surat Jalan tersimpan",
     "suratJalan.postCreateModal.description": "Surat Jalan {{noSuratJalan}} untuk SO {{noPo}} tersimpan. Anda dapat mengekspor dokumen atau melanjutkan ke Invoice. Status dihitung otomatis berdasarkan qty.",
     "suratJalan.postUpdateModal.title": "Surat Jalan diperbarui",
@@ -1038,6 +1040,7 @@ export const messages: Record<Locale, MessageDictionary> = {
     ...supplierOnboardingMessages.en,
     ...breakGlassMessages.en,
     ...packingListMessages.en,
+    ...financeMessages.en,
     "suratJalan.postCreateModal.title": "Delivery note saved",
     "suratJalan.postCreateModal.description": "Delivery note {{noSuratJalan}} for SO {{noPo}} was saved. Export the document or continue to Invoice. Status is calculated automatically from quantities.",
     "suratJalan.postUpdateModal.title": "Delivery note updated",

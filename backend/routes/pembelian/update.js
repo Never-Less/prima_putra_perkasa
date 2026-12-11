@@ -1,3 +1,5 @@
+const { documentMutation } = require("../../utils/document-mutation");
+const { FinanceOpenItem } = require("../../models/Finance");
 const express = require("express");
 
 const { Invoice } = require("../../models/Invoice");
@@ -8,7 +10,7 @@ const { isValidId, parseBoolean, parseDate, parseNumber } = require("./validator
 
 const router = express.Router();
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", documentMutation(async (req, res) => {
   const id = String(req.params.id || "");
 
   if (!isValidId(id)) {
@@ -16,6 +18,10 @@ router.put("/:id", async (req, res) => {
   }
 
   try {
+    if (await FinanceOpenItem.exists({ kind: "payable", sourceId: id, state: { $ne: "unposted" } })) {
+      return res.status(409).json({ message: "Dokumen sudah diposting di Finance. Batalkan posting melalui detail jurnal sebelum mengedit." });
+    }
+
     const existingPembelian = await Pembelian.findById(id);
 
     if (!existingPembelian) {
@@ -192,8 +198,9 @@ router.put("/:id", async (req, res) => {
       pembelian: sanitizePembelian(pembelian),
     });
   } catch (_error) {
+    if (_error?.hasErrorLabel?.("TransientTransactionError")) throw _error;
     return res.status(500).json({ message: "Data pembelian belum bisa disimpan. Coba lagi." });
   }
-});
+}));
 
 module.exports = router;

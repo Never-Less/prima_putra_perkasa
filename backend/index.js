@@ -68,6 +68,7 @@ app.use("/api/suppliers", supplierRoutes);
 app.use("/api/supplier-forms", require("./routes/supplier-public"));
 app.use("/api/users", userRoutes);
 app.use("/api/cash-ledger", cashLedgerRoutes);
+app.use("/api/finance", require("./routes/finance"));
 
 app.use((error, _req, res, next) => {
   if (error?.message === "Origin blocked by CORS policy") {

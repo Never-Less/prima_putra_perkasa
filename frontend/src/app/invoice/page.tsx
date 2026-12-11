@@ -20,6 +20,7 @@ import {
   type ServerPaginationMeta,
 } from "../_lib/pagination";
 import { useI18n } from "../_i18n/provider";
+import { safePageReturn } from "../_lib/return-url";
 import { fetchCustomerRows, type CustomerItem } from "../customer/_lib/customer";
 import { savePembelianPrefill } from "../pembelian/_lib/pembelian";
 import { InvoiceEditForm } from "./_components/invoice-edit-form";
@@ -97,8 +98,8 @@ export function InvoicePageContent({ mode = "list", itemId = "" }: InvoicePageCo
   const initialSortValue = String(searchParams.get("sort") || defaultInvoiceSort);
   const returnListState = useMemo(() => ({ ...initialFilterQuery, sort: initialSortValue }), [initialFilterQuery, initialSortValue]);
   const returnListPath = useMemo(
-    () => buildListRouteWithPagination("/invoice", returnPaginationQuery, returnListState),
-    [returnListState, returnPaginationQuery]
+    () => safePageReturn(searchParams.get("returnTo"), "/finance", buildListRouteWithPagination("/invoice", returnPaginationQuery, returnListState)),
+    [searchParams, returnListState, returnPaginationQuery]
   );
   const [rows, setRows] = useState<InvoiceItem[]>([]);
   const [filter, setFilter] = useState<InvoiceFilter>(initialFilterQuery);
@@ -431,6 +432,10 @@ export function InvoicePageContent({ mode = "list", itemId = "" }: InvoicePageCo
             : undefined;
           setSelectedId(currentUpdatedInvoice?.id || selectedItem.id);
           setInitialFormKey((currentKey) => currentKey + 1);
+          if (isFormMode && returnListPath.startsWith("/finance")) {
+            router.replace(returnListPath);
+            return;
+          }
           if (isFormMode) {
             router.replace(
               buildFormRouteWithReturnPagination(
@@ -508,7 +513,7 @@ export function InvoicePageContent({ mode = "list", itemId = "" }: InvoicePageCo
         setIsSaving(false);
       }
     },
-    [isFormMode, loadInvoices, loadSuratJalanOptions, returnListState, returnPaginationQuery, router, showToast, t]
+    [isFormMode, loadInvoices, loadSuratJalanOptions, returnListState, returnPaginationQuery, returnListPath, router, showToast, t]
   );
 
   const handleContinueAfterValidationWarning = useCallback(async () => {

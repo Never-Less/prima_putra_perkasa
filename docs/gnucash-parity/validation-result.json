@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-03",
+  "kind": "documentation-integrity-only",
+  "workflowCount": 156,
+  "areaCount": 15,
+  "guideChapters": 18,
+  "manualChapters": 11,
+  "referenceCount": 833,
+  "acceptanceSpecificationCount": 156,
+  "goldenScenarioCount": 40,
+  "statusCounts": {
+    "partial": 59,
+    "missing": 73,
+    "external": 5,
+    "available": 15,
+    "different": 2,
+    "not_supported_upstream": 2
+  },
+  "errors": [],
+  "note": "Validates artifact relationships and source/code paths only. No new accounting scenario, desktop comparison, application build or database mutation was executed by this check.",
+  "sourceSnapshotHashesVerified": true,
+  "chapterCoverageRows": 29
+}
