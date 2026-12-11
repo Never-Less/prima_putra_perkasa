@@ -1,0 +1,2616 @@
+{
+  "date": "2026-12-03",
+  "note": "Spesifikasi penerimaan untuk seluruh unit workflow. Bukan hasil pengujian dan bukan klaim implementasi. Lihat golden-scenarios.md untuk angka dan state detail.",
+  "scenarios": [
+    {
+      "id": "TC-BOOK-01",
+      "workflowId": "BOOK-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buat buku, pilih mata uang dan template, tinjau akun, simpan, buka lagi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Seed PPP tersedia; belum ada book wizard atau pemisahan beberapa buku",
+      "references": [
+        "manual:ch03s02.html",
+        "manual:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-BOOK-02",
+      "workflowId": "BOOK-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih buku berbeda dan kembali ke buku pertama tanpa mencampur saldo",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Semua koleksi Finance saat ini satu entitas PPP",
+      "references": [
+        "guide:ch02s04.html"
+      ]
+    },
+    {
+      "id": "TC-BOOK-03",
+      "workflowId": "BOOK-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Commit transaksi lalu buat salinan buku dengan identitas dan format terpisah",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Simpan database tersedia; belum ada ekspor buku atau Save As",
+      "references": [
+        "guide:ch02s04.html"
+      ]
+    },
+    {
+      "id": "TC-BOOK-04",
+      "workflowId": "BOOK-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Baca buku sumber, preview akun/jurnal/komoditas, validasi relasi, impor salinan, round-trip",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada parser/serializer buku GnuCash",
+      "references": [
+        "guide:ch02s04.html",
+        "guide:apas03.html"
+      ]
+    },
+    {
+      "id": "TC-BOOK-05",
+      "workflowId": "BOOK-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih sumber database dan kredensial, validasi skema lalu baca/tulis buku yang dipilih",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Memerlukan adaptor penyimpanan serta otorisasi koneksi; MongoDB bukan format buku GnuCash",
+      "references": [
+        "guide:ch02s04.html"
+      ]
+    },
+    {
+      "id": "TC-BOOK-06",
+      "workflowId": "BOOK-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buat snapshot utuh, verifikasi, pilih snapshot, preview restore, pulihkan semua relasi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada workflow backup Finance termasuk audit/dokumen/konfigurasi",
+      "references": [
+        "guide:ch02s05.html"
+      ]
+    },
+    {
+      "id": "TC-BOOK-07",
+      "workflowId": "BOOK-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih backup dan log yang cocok, replay pada salinan, periksa relasi bisnis",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Audit web bukan parser replay .log GnuCash",
+      "references": [
+        "guide:ch02s05.html"
+      ]
+    },
+    {
+      "id": "TC-BOOK-08",
+      "workflowId": "BOOK-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buka buku yang sedang dipakai, tangani peringatan lock; backend SQL desktop bukan mekanisme kolaborasi multi-user",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web memiliki workflow lock dan revision check; perlu diperluas ke semua dokumen sebagai padanan proteksi buku pada web multi-user",
+      "references": [
+        "guide:ch02s04.html"
+      ]
+    },
+    {
+      "id": "TC-BOOK-09",
+      "workflowId": "BOOK-09",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur perusahaan, default pajak, nomor berikutnya, budget default dan opsi register",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Pengaturan periode/pajak/akses ada; book options dan counters belum lengkap",
+      "references": [
+        "manual:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-BOOK-10",
+      "workflowId": "BOOK-10",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Impor salinan, laporkan orphan/lot/komoditas/num/action, konfirmasi hasil tanpa menyentuh sumber",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada import buku atau laporan rekonsiliasi migrasi",
+      "references": [
+        "guide:ch02s06.html",
+        "guide:apa.html",
+        "guide:apas02.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-01",
+      "workflowId": "ACCT-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buka daftar akun, expand/collapse, lihat total subakun, buka register akun",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada; verifikasi baseline pada browser dan report rollup",
+      "references": [
+        "manual:ch04s02.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-02",
+      "workflowId": "ACCT-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buat bank, cash, credit card, asset, liability, equity, income, expense, AR/AP, stock, mutual fund dan trading",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada credit card, securities, trading; legacy Currency perlu kompatibilitas impor",
+      "references": [
+        "manual:ch05s04.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-03",
+      "workflowId": "ACCT-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Isi identitas dan tanggal/nominal saldo awal; simpan akun serta jurnal lawan equity bersama",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Saldo awal harus dibuat lewat jurnal manual terpisah",
+      "references": [
+        "manual:ch05s04.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-04",
+      "workflowId": "ACCT-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Ubah kode/nama/deskripsi, simpan, register lama tetap mengacu ID sama",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada dengan audit",
+      "references": [
+        "manual:ch05s05.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-05",
+      "workflowId": "ACCT-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pindahkan akun, tinjau keluarga/komoditas/subakun, simpan tanpa siklus",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Endpoint edit hanya menerima label dan status aktif",
+      "references": [
+        "manual:ch05s05.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-06",
+      "workflowId": "ACCT-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih parent, prefix/interval, preview nomor, validasi duplikat lalu terapkan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada renumber batch",
+      "references": [
+        "manual:ch05s06.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-07",
+      "workflowId": "ACCT-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Sembunyikan dari pohon tetapi tetap tawarkan di transfer; Show Hidden memunculkannya",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web hanya punya isActive yang juga memblokir posting",
+      "references": [
+        "manual:ch05s05.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-08",
+      "workflowId": "ACCT-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tandai grup read-only; grup tidak ditawarkan untuk posting tetapi anaknya boleh",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Perilaku dasar ada; ubah placeholder existing belum ada",
+      "references": [
+        "manual:ch05s04.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-09",
+      "workflowId": "ACCT-09",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur warna tab, notes, flag pelaporan pajak lalu buka register/report terkait",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Deskripsi belum setara notes/warna/tax mapping",
+      "references": [
+        "manual:ch05s05.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-10",
+      "workflowId": "ACCT-10",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih akun tanpa relasi, konfirmasi hapus, periksa daftar dan audit",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada dengan penolakan akun terpakai",
+      "references": [
+        "manual:ch05s07.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-11",
+      "workflowId": "ACCT-11",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tinjau subakun dan transaksi; pilih pemindahan/penghapusan yang didukung; periksa seluruh pasangan split",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web selalu menolak akun terpakai; detail dialog 5.17 harus diuji di buku disposable",
+      "references": [
+        "manual:ch05s07.html"
+      ]
+    },
+    {
+      "id": "TC-ACCT-12",
+      "workflowId": "ACCT-12",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Cari nama/kode, filter tipe/hidden/zero/unused, sort kolom dan pertahankan saat kembali",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Hanya pencarian, collapse dan cutoff sederhana",
+      "references": [
+        "manual:ch04s02.html"
+      ]
+    },
+    {
+      "id": "TC-REG-01",
+      "workflowId": "REG-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih akun lawan, isi satu sisi jumlah, Enter/Simpan lalu kedua saldo berubah",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Simpan langsung tersedia dan diuji; layout/input keyboard belum identik",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-02",
+      "workflowId": "REG-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih sel transaksi tersimpan, ubah header/split, Enter commit, Escape/Cancel batalkan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Editor web masih modal detail; belum inline di sel existing",
+      "references": [
+        "manual:ch06s06.html"
+      ]
+    },
+    {
+      "id": "TC-REG-03",
+      "workflowId": "REG-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buka akun A dan B, ubah filter masing-masing, pindah tab, kembali dengan posisi/editor sama",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web hanya satu accountId aktif dalam URL",
+      "references": [
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-04",
+      "workflowId": "REG-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Ganti mode tampilan lalu pilih transaksi agar split otomatis terbuka sesuai mode",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Expand split ada; mode GnuCash belum tersedia",
+      "references": [
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-05",
+      "workflowId": "REG-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tampilkan baris kedua, isi notes transaksi dan action split tanpa menukar Num",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Hanya description/reference dan memo split",
+      "references": [
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-06",
+      "workflowId": "REG-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tab berpindah sel/split; Enter menyelesaikan edit dan pindah baris sesuai aturan register",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web memakai form submit dan tab browser biasa",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-07",
+      "workflowId": "REG-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Ketik deskripsi transaksi lama lalu Tab untuk menyarankan akun/jumlah; klik mouse berbeda",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada autocomplete transaksi terdahulu",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-08",
+      "workflowId": "REG-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Num plus/minus mengikuti nomor akun; shortcut tanggal dan kalender mempertahankan hasil input",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Tanggal kalender ada; numbering dan shortcut khusus belum ada",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-09",
+      "workflowId": "REG-09",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Bank deposit/withdrawal, credit card payment/charge; formal labels bisa dipilih",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web memakai debit/kredit tetap",
+      "references": [
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-10",
+      "workflowId": "REG-10",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tambah/hapus split, validasi pasangan, simpan seluruh jurnal dan lihat dari akun lawan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada pada form; belum seluruh interaksi inline",
+      "references": [
+        "manual:ch06s04.html",
+        "manual:ch06s02.html"
+      ]
+    },
+    {
+      "id": "TC-REG-11",
+      "workflowId": "REG-11",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Selesaikan entry belum berpasangan; buat split Imbalance mata uang itu dan tandai untuk diperbaiki",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web menolak simpan tidak seimbang; tidak membuat Imbalance otomatis",
+      "references": [
+        "manual:ch06s04.html",
+        "manual:ch06s02.html"
+      ]
+    },
+    {
+      "id": "TC-REG-12",
+      "workflowId": "REG-12",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Edit seluruh split dan header, simpan versi baru; revisi basi ditolak",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada dengan audit, pembatasan owner/periode/relasi",
+      "references": [
+        "manual:ch06s06.html"
+      ]
+    },
+    {
+      "id": "TC-REG-13",
+      "workflowId": "REG-13",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Hapus transaksi beserta semua split; saldo semua akun berubah bersama",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web soft archive dan restore; jejak audit tambahan tetap dipertahankan",
+      "references": [
+        "manual:ch06s07.html"
+      ]
+    },
+    {
+      "id": "TC-REG-14",
+      "workflowId": "REG-14",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Hapus satu split lalu perbaiki/imbalance sesuai register; jangan menghapus pasangan diam-diam",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web hanya mengizinkan penyimpanan akhir yang seimbang",
+      "references": [
+        "manual:ch06s09.html"
+      ]
+    },
+    {
+      "id": "TC-REG-15",
+      "workflowId": "REG-15",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Isi alasan, nolkan dampak semua split sambil menyimpan nilai asli, lalu unvoid memulihkan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Arsip dan reversal bukan pengganti status v",
+      "references": [
+        "manual:ch06s11.html",
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-16",
+      "workflowId": "REG-16",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buat jurnal lawan bertanggal kini, telusuri ke original dan lihat efek per tanggal",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada; permission dan aturan tanggal web lebih ketat",
+      "references": [
+        "manual:ch06s08.html"
+      ]
+    },
+    {
+      "id": "TC-REG-17",
+      "workflowId": "REG-17",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Salin seluruh transaksi ke baris baru; duplicate memilih tanggal dan Num baru",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Duplicate ada; clipboard transaksi dan cut/paste belum ada",
+      "references": [
+        "manual:ch06s10.html"
+      ]
+    },
+    {
+      "id": "TC-REG-18",
+      "workflowId": "REG-18",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih transfer/split lalu buka register akun lawan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Link transfer tersedia; posisi transaksi tujuan belum disorot",
+      "references": [
+        "manual:ch06s12.html"
+      ]
+    },
+    {
+      "id": "TC-REG-19",
+      "workflowId": "REG-19",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Gabungkan tanggal/jumlah/deskripsi/memo/akun/status, refine hasil, buka search register",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Hanya q, tanggal, akun, status dan pagination",
+      "references": [
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-20",
+      "workflowId": "REG-20",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Sort beberapa kunci, filter cleared/void/future, tampilkan present/future/reconciled/projected minimum",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Register dasar dan saldo berjalan ada; variasi lanjutan belum ada",
+      "references": [
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-21",
+      "workflowId": "REG-21",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih file atau URL, simpan, buka association, ganti/hapus, cancel tidak mengubah",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada attachment/location pada jurnal",
+      "references": [
+        "manual:ch06s03.html"
+      ]
+    },
+    {
+      "id": "TC-REG-22",
+      "workflowId": "REG-22",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih transaksi/hasil cari, atur template/posisi/tanggal, preview lalu print",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada layout cek atau wizard cetak",
+      "references": [
+        "manual:ch06s15.html"
+      ]
+    },
+    {
+      "id": "TC-REG-23",
+      "workflowId": "REG-23",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Blank memindahkan fokus ke baris kosong tanpa mengubah transaksi lama",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Entri cepat tersedia; tidak ada Blank toolbar/fokus register",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ]
+    },
+    {
+      "id": "TC-REC-01",
+      "workflowId": "REC-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Klik n/c pada split; y hanya sesudah selesai rekonsiliasi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada pada bank/cash",
+      "references": [
+        "manual:ch06s11.html"
+      ]
+    },
+    {
+      "id": "TC-REC-02",
+      "workflowId": "REC-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tampilkan hanya bila benar didukung build; jangan membuat seolah frozen sudah tersedia",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Manual menyatakan Frozen belum diimplementasikan",
+      "references": [
+        "manual:ch06s11.html"
+      ]
+    },
+    {
+      "id": "TC-REC-03",
+      "workflowId": "REC-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Mulai dari saldo rekonsiliasi lalu pilih mutasi yang ada di statement; mutasi lain tetap outstanding",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada dan diuji buku70 versus statement100",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ]
+    },
+    {
+      "id": "TC-REC-04",
+      "workflowId": "REC-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih semua/per-baris di dua panel, sort kolom, periksa subtotal dan selisih",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web satu tabel pilihan; belum dua panel/shortcut lengkap",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ]
+    },
+    {
+      "id": "TC-REC-05",
+      "workflowId": "REC-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Simpan progress tanpa y; buka lagi dan lanjutkan pilihan sebelumnya",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Simpan pilihan draft tersedia; status/dialog berbeda",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ]
+    },
+    {
+      "id": "TC-REC-06",
+      "workflowId": "REC-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Selesaikan saat selisih nol; koreksi y melalui workflow yang jelas",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web hanya admin dapat reopen yang terakhir; lebih ketat dari desktop",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ]
+    },
+    {
+      "id": "TC-REC-07",
+      "workflowId": "REC-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Rekonsiliasi liabilitas kartu/pinjaman lalu opsi mencatat pembayaran",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web memfilter rekening rekonsiliasi ke bank/cash",
+      "references": [
+        "manual:ch05s08.html",
+        "guide:ch07s04.html",
+        "guide:ch08s07.html"
+      ]
+    },
+    {
+      "id": "TC-REC-08",
+      "workflowId": "REC-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tambahkan bunga/biaya dari dialog reconcile dan langsung terlihat dalam pilihan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Bisa dicatat terpisah; belum dialog bunga terintegrasi",
+      "references": [
+        "manual:ch05s08.html"
+      ]
+    },
+    {
+      "id": "TC-REC-09",
+      "workflowId": "REC-09",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Include subaccounts lalu jump/edit jurnal dari jendela reconcile dengan hasil konsisten",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum mendukung scope subakun pada statement",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ]
+    },
+    {
+      "id": "TC-SCHED-01",
+      "workflowId": "SCHED-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih transaksi, Schedule, isi nama/frekuensi, edit template, simpan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Buat dari template journal tersedia; belum dari tombol konteks transaksi",
+      "references": [
+        "manual:ch06s13.html"
+      ]
+    },
+    {
+      "id": "TC-SCHED-02",
+      "workflowId": "SCHED-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur frekuensi/interval/tanggal; akhir bulan dan tahun kabisat tetap berpatokan pada anchor",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Daily/weekly/monthly/yearly tersedia; pola semi-monthly/multi-recurrence perlu ditambah",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ]
+    },
+    {
+      "id": "TC-SCHED-03",
+      "workflowId": "SCHED-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih never end, end date atau jumlah occurrence lalu cek next due",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web mewajibkan endDate; belum batas hitungan",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ]
+    },
+    {
+      "id": "TC-SCHED-04",
+      "workflowId": "SCHED-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Ubah akun/memo/formula jumlah variabel; isi variabel saat occurrence diproses",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Template web snapshot split tetap",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ]
+    },
+    {
+      "id": "TC-SCHED-05",
+      "workflowId": "SCHED-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur reminder/create advance days; startup menampilkan occurrence yang perlu ditindak",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada preferensi startup/reminder atau auto-create worker",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ]
+    },
+    {
+      "id": "TC-SCHED-06",
+      "workflowId": "SCHED-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Skip satu tanggal; postpone tetap menyimpan tanggal asli untuk diproses nanti",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Hanya generate sekali; tidak ada status per occurrence",
+      "references": [
+        "manual:ch08s02.html"
+      ]
+    },
+    {
+      "id": "TC-SCHED-07",
+      "workflowId": "SCHED-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Review daftar To-create lalu commit satu batch dan buka transaksi hasil",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Generate idempotent per tanggal ada; belum Since Last Run batch lengkap",
+      "references": [
+        "manual:ch08s02.html"
+      ]
+    },
+    {
+      "id": "TC-SCHED-08",
+      "workflowId": "SCHED-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Edit jadwal masa depan atau nonaktifkan/hapus tanpa mengubah jurnal yang sudah dihasilkan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Edit/disable ada; penghapusan dan last/next-run summary belum lengkap",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ]
+    },
+    {
+      "id": "TC-SCHED-09",
+      "workflowId": "SCHED-09",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Lihat hari terjadwal dan klik/hover tanggal untuk daftar transaksi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web hanya tabel preview",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ]
+    },
+    {
+      "id": "TC-IO-01",
+      "workflowId": "IO-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih base account, periode, preview row/total/duplicate lalu simpan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Paste CSV empat kolom tersedia; belum upload/mapping wizard",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-IO-02",
+      "workflowId": "IO-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih encoding/delimiter/date/decimal/header, petakan kolom, simpan preset dan pakai lagi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Format web wajib date/reference/description/amount",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-IO-03",
+      "workflowId": "IO-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Kelompokkan header dan beberapa split, preview keseimbangan tiap transaksi, impor atomik",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada grouped transaction importer",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-IO-04",
+      "workflowId": "IO-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Baca account ID/currency/FITID, kaitkan akun, match existing, simpan identitas impor",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada parser dan dedup identitas bank",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-IO-05",
+      "workflowId": "IO-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Muat beberapa file, pilih format tanggal, map akun/kategori/payee dan cek hasil",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada wizard QIF",
+      "references": [
+        "manual:ch03s03.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-IO-06",
+      "workflowId": "IO-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Parse CAMT/MT940 dan format yang didukung build melalui adaptor yang sesuai",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Butuh parser/adaptor tambahan, bukan sekadar ubah ekstensi",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-IO-07",
+      "workflowId": "IO-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Saran match berdasarkan akun/nilai/tanggal/deskripsi; pilih update, match, new atau skip",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Exact amount match/new manual ada; belum scoring dan batch decision",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-IO-08",
+      "workflowId": "IO-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Ingat pemetaan payee/memo ke akun; edit/hapus aturan dan koreksi saran berikutnya",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada Import Map Editor",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-IO-09",
+      "workflowId": "IO-09",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih akun lawan untuk baris bank, derive jumlah/tanggal lalu create+match satu kali",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada dan diuji",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-IO-10",
+      "workflowId": "IO-10",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Preview kolom dan owner ID, create/update master, laporkan error tiap row",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada importer master bisnis",
+      "references": [
+        "guide:ch18s02.html"
+      ]
+    },
+    {
+      "id": "TC-IO-11",
+      "workflowId": "IO-11",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Kelompokkan ID dokumen; invalid satu item membatalkan dokumen itu; dokumen lain diproses",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada importer header/item/posting bisnis",
+      "references": [
+        "guide:ch18.html"
+      ]
+    },
+    {
+      "id": "TC-IO-12",
+      "workflowId": "IO-12",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih akun/periode/splits, ekspor lossless lalu impor ulang untuk membandingkan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "CSV laporan ada; bukan ekspor transaksi round-trip",
+      "references": [
+        "manual:ch06s17.html"
+      ]
+    },
+    {
+      "id": "TC-IO-13",
+      "workflowId": "IO-13",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Cancel sebelum commit tidak menulis; retry setelah commit tidak menggandakan; draft dapat dibuang",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Fingerprint dan discard draft ada; full import-job rollback/report belum ada",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-01",
+      "workflowId": "BIZ-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "New/find/edit active parties dengan billing/shipping/terms/default tax/currency",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Master ERP dipakai; field dan business overview belum setara",
+      "references": [
+        "manual:ch07s03.html",
+        "manual:ch07s09.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-02",
+      "workflowId": "BIZ-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur net days/due-day/discount; gunakan default pihak dan override dokumen",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Jatuh tempo ERP ada; belum editor terms dan diskon pembayaran lengkap",
+      "references": [
+        "manual:ch04s08.html",
+        "guide:ch13s02.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-03",
+      "workflowId": "BIZ-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur identitas perusahaan dan pola nomor, buat dokumen baru tanpa duplikat",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Format ERP ada; belum seluruh counter/default GnuCash",
+      "references": [
+        "manual:ch04s08.html",
+        "guide:ch13s02.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-04",
+      "workflowId": "BIZ-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tambah line qty/rate/akun/taxable/taxincluded/discount/action; total per line akurat",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Dokumen ERP ada; posting Finance masih satu counter account per dokumen",
+      "references": [
+        "manual:ch07s04.html",
+        "manual:ch07s10.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-05",
+      "workflowId": "BIZ-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih tabel berisi beberapa tax components termasuk inclusive/exclusive dan akun masing-masing",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Konfigurasi pajak Finance belum terhubung ke seluruh line invoice",
+      "references": [
+        "manual:ch04s08.html",
+        "guide:ch13s02.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-06",
+      "workflowId": "BIZ-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih post/due date dan AR/AP; jurnal dan open item diakui bersama",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada, nilai bersumber dari dokumen ERP",
+      "references": [
+        "manual:ch07s04.html",
+        "manual:ch07s10.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-07",
+      "workflowId": "BIZ-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Unpost, edit sumber, repost dan verifikasi payment/lot relation tanpa kas ganda",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Ada; alokasi aktif/nota kredit memblokir dan perlu dikoreksi dahulu",
+      "references": [
+        "manual:ch07s04.html",
+        "manual:ch07s10.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-08",
+      "workflowId": "BIZ-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buat credit note sebagai dokumen, edit/post/unpost dan net dengan invoice/refund",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web credit note dibatasi sisa tagihan dan akun sumber; bukan siklus dokumen penuh",
+      "references": [
+        "manual:ch07s04.html",
+        "manual:ch07s10.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-09",
+      "workflowId": "BIZ-09",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih pihak, centang tagihan, ubah jumlah parsial, proses satu kas dengan beberapa alokasi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-10",
+      "workflowId": "BIZ-10",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Terima/bayar lebih dahulu, simpan sisa AR/AP dan pakai untuk invoice berikutnya",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada dengan alokasi bertanggal",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-11",
+      "workflowId": "BIZ-11",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buka pembayaran, ubah dokumen/nominal/pihak/transfer sesuai aturan dan simpan koreksi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Reallocate tersedia; ganti jumlah/akun melalui batal+catat ulang",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-12",
+      "workflowId": "BIZ-12",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih bank entry existing, pilih pihak/invoice dan konversi tanpa bank split baru",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Dibatasi dua split, pilih invoice melalui detail sesudah penetapan",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-13",
+      "workflowId": "BIZ-13",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Balik kas+kontrol dan lepaskan alokasi bertanggal dalam satu commit",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Sudah ada, matched/reconciled memerlukan koreksi lebih dahulu",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-14",
+      "workflowId": "BIZ-14",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih sisa kredit pihak, catat kas keluar/masuk berlawanan lalu tutup kredit yang dipilih",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada refund kas pihak",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-15",
+      "workflowId": "BIZ-15",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih invoice, nilai dan akun bad debt, lunaskan receivable tanpa kas fiktif",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Kontrol AR/AP dibatasi; belum workflow write-off khusus",
+      "references": [
+        "guide:ch13s03.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-16",
+      "workflowId": "BIZ-16",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih dokumen/pihak, opsi item/tax/logo/stylesheet, preview PDF/HTML lalu print",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Ekspor ERP dan statement CSV ada; belum semua printable business reports",
+      "references": [
+        "manual:ch07s07.html",
+        "manual:ch07s04.html",
+        "manual:ch09s03.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-17",
+      "workflowId": "BIZ-17",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buat job milik pihak, kaitkan invoice/bill, temukan dokumen dan report per job",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Relasi PO/SO ERP bukan otomatis setara Customer Job GnuCash",
+      "references": [
+        "manual:ch07s05.html",
+        "manual:ch07s11.html"
+      ]
+    },
+    {
+      "id": "TC-BIZ-18",
+      "workflowId": "BIZ-18",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tandai bill line yang dapat ditagih ke customer/job, buat invoice tanpa tagih dua kali",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada hubungan billable/chargeback",
+      "references": [
+        "guide:ch13s04.html"
+      ]
+    },
+    {
+      "id": "TC-EMP-01",
+      "workflowId": "EMP-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buat/find/edit employee, alamat bayar, terms, currency, default rate/hour dan status",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "User ERP untuk login bukan master employee Finance",
+      "references": [
+        "manual:ch07s13.html"
+      ]
+    },
+    {
+      "id": "TC-EMP-02",
+      "workflowId": "EMP-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih employee, itemize expense, post ke AP, reimbursen/net kredit lalu laporkan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada voucher engine",
+      "references": [
+        "manual:ch07s13.html"
+      ]
+    },
+    {
+      "id": "TC-EMP-03",
+      "workflowId": "EMP-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tandai expense employee yang dapat ditagih lalu kaitkan customer/job/invoice",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada employee billable linkage",
+      "references": [
+        "manual:ch07s13.html"
+      ]
+    },
+    {
+      "id": "TC-EMP-04",
+      "workflowId": "EMP-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Masukkan hasil hitungan eksternal ke salary, tax liabilities, employer costs dan net bank",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Split manual mampu; report/filter per employee belum lengkap",
+      "references": [
+        "guide:ch13s05.html"
+      ]
+    },
+    {
+      "id": "TC-EMP-05",
+      "workflowId": "EMP-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Perhitungan pajak dan potongan dilakukan di luar GnuCash lalu hasilnya dibukukan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Guide tidak menjanjikan payroll engine; jangan klaim ini fitur desktop yang harus disalin",
+      "references": [
+        "guide:ch13s05.html"
+      ]
+    },
+    {
+      "id": "TC-BUD-01",
+      "workflowId": "BUD-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buat budget A/B dengan nama/notes/default; pilih untuk editor dan laporan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web hanya angka per month/account tanpa budget header",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ]
+    },
+    {
+      "id": "TC-BUD-02",
+      "workflowId": "BUD-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Edit sel banyak akun/period sekaligus dengan Enter; semua tipe akun bisa dibudget",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web form monthly/annual untuk income/expense saja",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ]
+    },
+    {
+      "id": "TC-BUD-03",
+      "workflowId": "BUD-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih awal, unit/frekuensi dan jumlah kolom; ubah opsi tanpa merusak nilai lain",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Monthly/annual terbatas",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ]
+    },
+    {
+      "id": "TC-BUD-04",
+      "workflowId": "BUD-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih akun dan rentang historis, preview estimasi/rounding, terapkan ke budget",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada estimasi",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ]
+    },
+    {
+      "id": "TC-BUD-05",
+      "workflowId": "BUD-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Set/add/multiply nilai rentang periode; simpan catatan per akun/periode",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada batch edit atau notes",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ]
+    },
+    {
+      "id": "TC-BUD-06",
+      "workflowId": "BUD-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Bandingkan actual/variance lalu tampilkan budget income/balance sheet/flow/chart",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Variance tabel ada; laporan projected lengkap belum ada",
+      "references": [
+        "guide:ch14s03.html",
+        "manual:ch09s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-01",
+      "workflowId": "RPT-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih cutoff dan periode, cek debit=credit dan equity termasuk retained earnings",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Laporan dasar tersedia dengan exact money",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-02",
+      "workflowId": "RPT-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih akun kas/periode dan klasifikasi; telusuri ke transaksi dan periksa saldo awal/akhir",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Kategori arus kas tersedia; opsi/chart GnuCash belum lengkap",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-03",
+      "workflowId": "RPT-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih beberapa akun, detail split, sort/subtotal dua tingkat, filter memo/status dan export",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web ledger/report sederhana saja",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-04",
+      "workflowId": "RPT-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buka laporan akun/register, klik jurnal lalu kembali ke opsi semula",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Register tersedia; seluruh printable register/general-ledger options belum ada",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-05",
+      "workflowId": "RPT-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih seri waktu/akun/level dan pie/bar/scatter; angka sama dengan tabel ledger",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Dashboard dasar ada; belum katalog grafik lengkap",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-06",
+      "workflowId": "RPT-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih due/post date, aging buckets, alamat, credits dan cutoff; print/export",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Aging dan statement tersedia; opsi cetak/filter belum setara",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-07",
+      "workflowId": "RPT-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih pihak/job/employee dan periode untuk income/expense/paid/outstanding",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada business reports lengkap",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-08",
+      "workflowId": "RPT-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tampilkan quantity, basis, quote source, gain realized/unrealized dan return",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada engine securities",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-09",
+      "workflowId": "RPT-09",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Save As konfigurasi bernama, buka ulang, edit opsi/copy/delete config",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "URL filter bukan named report configuration",
+      "references": [
+        "guide:ch10s02.html",
+        "manual:ch09s02.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-10",
+      "workflowId": "RPT-10",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Susun beberapa report pada satu halaman dan simpan konfigurasi bersama",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada report composition atau custom report API",
+      "references": [
+        "manual:ch09s05.html",
+        "manual:ch09s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-11",
+      "workflowId": "RPT-11",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Petakan akun ke kategori pajak yang didukung, pilih tahun lalu ekspor/print",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Pajak Indonesia/Coretax tidak boleh dianggap otomatis sama dengan TXF regional",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-RPT-12",
+      "workflowId": "RPT-12",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih logo/font/footer/layout, page setup, preview, print atau PDF/HTML",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Export report CSV tersedia; belum stylesheet/report printing lengkap",
+      "references": [
+        "manual:ch09s04.html",
+        "manual:ch10s04.html"
+      ]
+    },
+    {
+      "id": "TC-FX-01",
+      "workflowId": "FX-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih currency/commodity akun dan smallest fraction; saldo memakai quantity akun",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Schema akun/jurnal hanya IDR dan semua split dua desimal",
+      "references": [
+        "manual:ch05s04.html",
+        "guide:ch12.html"
+      ]
+    },
+    {
+      "id": "TC-FX-02",
+      "workflowId": "FX-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Satu split menyimpan quantity account commodity dan value transaction currency",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Hanya debitMinor/creditMinor tersedia; perlu model rasional",
+      "references": [
+        "manual:ch06s05.html",
+        "guide:ch12s02.html"
+      ]
+    },
+    {
+      "id": "TC-FX-03",
+      "workflowId": "FX-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih dari/ke currency, isi rate atau received amount, preview seluruh split dan rounding",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Transfer web hanya IDR",
+      "references": [
+        "manual:ch06s05.html",
+        "guide:ch12s02.html"
+      ]
+    },
+    {
+      "id": "TC-FX-04",
+      "workflowId": "FX-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Tambah/edit/hapus quote pasangan commodity/currency/tanggal/source lalu gunakan di valuasi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada price model/editor",
+      "references": [
+        "manual:ch08s06.html"
+      ]
+    },
+    {
+      "id": "TC-FX-05",
+      "workflowId": "FX-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Aktifkan book option; sistem membuat split trading per commodity, user tidak mengisi manual",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada trading account generation atau balance per commodity",
+      "references": [
+        "guide:ch12s03.html",
+        "manual:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-FX-06",
+      "workflowId": "FX-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih report currency serta nearest/latest/weighted pricing, tangani missing quote",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Report web menjumlahkan IDR langsung",
+      "references": [
+        "guide:ch12s02.html",
+        "manual:ch09s02.html"
+      ]
+    },
+    {
+      "id": "TC-FX-07",
+      "workflowId": "FX-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Cocokkan statement dalam unit asli akun, tidak memakai nilai konversi laporan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada per-currency statement",
+      "references": [
+        "manual:ch05s08.html",
+        "guide:ch12s02.html"
+      ]
+    },
+    {
+      "id": "TC-FX-08",
+      "workflowId": "FX-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur source/timezone/credential, preview quote bertanggal, tangani unavailable/stale",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Membutuhkan provider serta adaptor; bukan frontend DLL",
+      "references": [
+        "manual:ch11.html",
+        "manual:ch11s02.html",
+        "manual:ch11s03.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-01",
+      "workflowId": "SEC-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Daftar namespace/exchange, symbol, name, identifier, fraction dan quote source",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada commodity/security master",
+      "references": [
+        "manual:ch08s07.html",
+        "guide:ch09s04.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-02",
+      "workflowId": "SEC-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Catat quantity/unit price/value, bank/broker dan fee yang di-expense atau kapitalisasi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada amount/value atau security register",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s05.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-03",
+      "workflowId": "SEC-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Jual/cover quantity, periksa saldo, proceeds, fees dan realized gain",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada securities transaction assistant",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s07.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-04",
+      "workflowId": "SEC-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Catat dividend cash; reinvestment ditambah purchase; assistant memerlukan dua lintasan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada quantity ledger",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s08.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-05",
+      "workflowId": "SEC-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Quantity tetap, basis berkurang, kas bertambah; hindari quote palsu dari price nol",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Model saat ini menolak split nilai nol pada semua akun",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s09.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-06",
+      "workflowId": "SEC-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Ubah quantity/rasio tanpa mengubah cost basis; fractional cash diproses terpisah",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada corporate action workflow",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s10.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-07",
+      "workflowId": "SEC-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buat lot/title/notes; link/unlink buy/sell split dan lihat balance serta closed date",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada lot model",
+      "references": [
+        "manual:ch08s10.html",
+        "guide:ch09s07.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-08",
+      "workflowId": "SEC-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Cocokkan basis historis dengan proceeds, buat gain journal, ulangi tanpa menggandakan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada basis/gain engine",
+      "references": [
+        "manual:ch08s10.html",
+        "guide:ch09s07.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-09",
+      "workflowId": "SEC-09",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih gross/net commissions dan manual gain versus lot engine, jaga basis konsisten",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada security-specific validation",
+      "references": [
+        "guide:ch09s07.html",
+        "guide:ch11.html",
+        "guide:ch11s04.html"
+      ]
+    },
+    {
+      "id": "TC-SEC-10",
+      "workflowId": "SEC-10",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pisahkan gain harga security dari FX gain; valuasi dalam report currency",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Bergantung FX dan commodity engine",
+      "references": [
+        "guide:ch12s02.html",
+        "manual:ch08s04.html"
+      ]
+    },
+    {
+      "id": "TC-LOAN-01",
+      "workflowId": "LOAN-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Hitung salah satu n/rate/PV/PMT/FV dari empat lainnya; compounding discrete/continuous dan timing pembayaran",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada kalkulator",
+      "references": [
+        "manual:ch08s08.html",
+        "guide:ch08s03.html"
+      ]
+    },
+    {
+      "id": "TC-LOAN-02",
+      "workflowId": "LOAN-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Setup loan, initial principal, payment schedule, principal/interest/escrow split dan formula",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Jurnal tetap dapat dimasukkan manual, belum assistant",
+      "references": [
+        "manual:ch08s03.html",
+        "guide:ch08s04.html",
+        "guide:ch08s05.html"
+      ]
+    },
+    {
+      "id": "TC-LOAN-03",
+      "workflowId": "LOAN-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Catat disbursement, receipt principal/interest, sisa saldo dan reconcile",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Bisa melalui split asset/liability; belum calculator/report khusus",
+      "references": [
+        "guide:ch08s06.html"
+      ]
+    },
+    {
+      "id": "TC-LOAN-04",
+      "workflowId": "LOAN-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Catat pembelian aset/advance/prepaid dan amortisasi expense melalui split terjadwal",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Jurnal dan fixed schedule tersedia; belum seluruh contoh/opsi reports diuji",
+      "references": [
+        "guide:ch15s02.html",
+        "guide:ch15s03.html",
+        "guide:ch15s04.html",
+        "guide:ch15s05.html"
+      ]
+    },
+    {
+      "id": "TC-LOAN-05",
+      "workflowId": "LOAN-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Balik biaya/akumulasi, terima proceeds dan catat gain/loss pada satu/sejumlah jurnal",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Split manual mendukung; belum template/tutorial dan report khusus",
+      "references": [
+        "guide:ch08s08.html",
+        "guide:ch11s04.html"
+      ]
+    },
+    {
+      "id": "TC-LOAN-06",
+      "workflowId": "LOAN-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih perhitungan linear/geometric/sum-of-digits eksternal, catat biaya ke kontra-aset tiap periode",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Bisa dengan jurnal manual; jangan mengklaim GnuCash memiliki asset-tax engine otomatis",
+      "references": [
+        "guide:ch16s02.html",
+        "guide:ch16s03.html",
+        "guide:ch16s04.html"
+      ]
+    },
+    {
+      "id": "TC-PREF-01",
+      "workflowId": "PREF-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Ubah tampilan/keyboard per user; book properties berlaku ke seluruh buku",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Pengaturan role/periode web belum terpisah dari preferences akuntansi",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-PREF-02",
+      "workflowId": "PREF-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih awal/akhir fiskal; report this/previous quarter/year mengikutinya",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Preset bulan dan tanggal manual ada; fiscal period belum lengkap",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-PREF-03",
+      "workflowId": "PREF-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Ganti label debit/credit vs deposit/charge dan cara menampilkan income/credit balance",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Label dan normal balance masih statis",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-PREF-04",
+      "workflowId": "PREF-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur separator tanggal/angka/currency serta presisi display tanpa mengubah penyimpanan",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "i18n id/en ada; preference format lengkap belum ada",
+      "references": [
+        "manual:ch10s07.html",
+        "manual:ch10s02.html"
+      ]
+    },
+    {
+      "id": "TC-PREF-05",
+      "workflowId": "PREF-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih style/default lines, auto-complete, future separator, tab colors, sort defaults",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada settings register",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-PREF-06",
+      "workflowId": "PREF-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur batas usia transaksi yang read-only dan tandai garis cutoff",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Period lock ada; bukan threshold jumlah hari",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-PREF-07",
+      "workflowId": "PREF-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Atur matcher preferences, clear/future defaults, auto interest/CC payment, reminder/create",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada per-user defaults",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ]
+    },
+    {
+      "id": "TC-PREF-08",
+      "workflowId": "PREF-08",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Set warning yang dapat disembunyikan, reset, buka help sesuai layar aktif",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Konfirmasi web ada; belum preference reset/context help",
+      "references": [
+        "manual:ch10s06.html",
+        "manual:ch02.html"
+      ]
+    },
+    {
+      "id": "TC-TOOLS-01",
+      "workflowId": "TOOLS-01",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Scan orphan/imbalance/split-value/lot links, preview temuan, terapkan repair dengan audit dan rollback",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Web punya validasi input; belum repair assistant",
+      "references": [
+        "manual:ch04s02.html",
+        "manual:ch04s03.html",
+        "manual:ch08s10.html"
+      ]
+    },
+    {
+      "id": "TC-TOOLS-02",
+      "workflowId": "TOOLS-02",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Pilih closing date dan equity income/expense; buat closing per currency; undo lewat koreksi",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Period lock bukan closing journal; GnuCash tidak mewajibkan penutupan tahunan",
+      "references": [
+        "manual:ch08s09.html"
+      ]
+    },
+    {
+      "id": "TC-TOOLS-03",
+      "workflowId": "TOOLS-03",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Konfigurasi koneksi bank, autentikasi, fetch lalu match ke ledger",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada adaptor online banking, bergantung dukungan bank/protokol",
+      "references": [
+        "manual:ch08s05.html",
+        "manual:ch06s18.html"
+      ]
+    },
+    {
+      "id": "TC-TOOLS-04",
+      "workflowId": "TOOLS-04",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Isi order, review, otorisasi bank dan tangani status/idempotency; jangan hanya catat jurnal",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Koneksi live membutuhkan integrasi dan otorisasi nyata; tidak akan diuji di buku produksi",
+      "references": [
+        "manual:ch08s05.html",
+        "manual:ch06s18.html"
+      ]
+    },
+    {
+      "id": "TC-TOOLS-05",
+      "workflowId": "TOOLS-05",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Jalankan operasi/report terotorisasi dan idempotent; ekspor hasil otomatis",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "REST dasar ada; belum kesetaraan script/report CLI; Python desktop bersifat opsional",
+      "references": [
+        "guide:ch17.html",
+        "manual:ch11s03.html"
+      ]
+    },
+    {
+      "id": "TC-TOOLS-06",
+      "workflowId": "TOOLS-06",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Impor/ekspor definisi template lalu preview sebelum dipakai",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Belum ada format interoperability",
+      "references": [
+        "guide:apb.html",
+        "manual:ch10s04.html"
+      ]
+    },
+    {
+      "id": "TC-TOOLS-07",
+      "workflowId": "TOOLS-07",
+      "status": "specified-not-run",
+      "precondition": "Buku latihan/salinan terisolasi; data sumber pengguna tidak digunakan untuk mutasi. Akun dan relasi sesuai workflow.",
+      "steps": "Buka petunjuk kontekstual dan contoh di buku latihan tanpa menulis buku pengguna",
+      "passCriteria": [
+        "Hasil akhir dan efek pada ledger/relasi cocok dengan perilaku GnuCash yang dirujuk.",
+        "Batal, kegagalan validasi dan retry tidak meninggalkan perubahan separuh atau duplikasi.",
+        "Navigasi kembali/reload mempertahankan konteks yang diperlukan; permission dan audit web tetap berlaku."
+      ],
+      "remainingVerification": "Petunjuk form tersedia; belum tutorial/sandbox lengkap",
+      "references": [
+        "guide:ch01s04.html",
+        "manual:ch02.html",
+        "manual:ch03s04.html"
+      ]
+    }
+  ]
+}

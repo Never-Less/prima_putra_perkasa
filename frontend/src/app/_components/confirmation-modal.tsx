@@ -1,7 +1,8 @@
 "use client";
 
 import { AlertTriangle, Info, LoaderCircle } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, type ReactNode } from "react";
+import { useDialogFocus } from "../_hooks/use-dialog-focus";
 
 type ConfirmationModalProps = {
   isOpen: boolean;
@@ -10,6 +11,8 @@ type ConfirmationModalProps = {
   confirmLabel: string;
   cancelLabel: string;
   isLoading?: boolean;
+  confirmDisabled?: boolean;
+  children?: ReactNode;
   variant?: "default" | "warning" | "danger";
   onConfirm: () => void;
   onCancel: () => void;
@@ -22,20 +25,18 @@ export function ConfirmationModal({
   confirmLabel,
   cancelLabel,
   isLoading = false,
+  confirmDisabled = false,
+  children,
   variant = "default",
   onConfirm,
   onCancel,
 }: ConfirmationModalProps) {
   const titleId = useId();
   const descriptionId = useId();
-  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useDialogFocus<HTMLDivElement>(isOpen, "[data-dialog-cancel]");
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    cancelButtonRef.current?.focus();
+    if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !isLoading) {
         onCancel();
@@ -65,6 +66,7 @@ export function ConfirmationModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -89,9 +91,10 @@ export function ConfirmationModal({
           </div>
         </div>
 
+        {children && <div className="mt-4">{children}</div>}
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
-            ref={cancelButtonRef}
+            data-dialog-cancel
             type="button"
             onClick={onCancel}
             disabled={isLoading}
@@ -102,7 +105,7 @@ export function ConfirmationModal({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={isLoading}
+            disabled={isLoading || confirmDisabled}
             className={`erp-button w-full sm:w-auto ${confirmButtonClassName}`}
           >
             {isLoading ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" /> : null}

@@ -1,3 +1,4 @@
+const { FinanceOpenItem } = require("../../models/Finance");
 const { documentMutation } = require("../../utils/document-mutation");
 const express = require("express");
 
@@ -16,6 +17,10 @@ router.delete("/:id", documentMutation(async (req, res) => {
   }
 
   try {
+    if (await FinanceOpenItem.exists({ kind: "receivable", sourceId: id })) {
+      return res.status(409).json({ message: "Dokumen memiliki riwayat Finance. Gunakan koreksi atau nota kredit agar hubungan jurnal tetap utuh." });
+    }
+
     const invoice = await Invoice.findByIdAndDelete(id);
 
     if (!invoice) {

@@ -1,0 +1,2625 @@
+{
+  "version": 1,
+  "date": "2026-12-03",
+  "target": "GnuCash 5.17 functionality described by installed Guide and Manual, with web equivalents for desktop-only infrastructure",
+  "statusDefinitions": {
+    "available": "Alur dasar tersedia; detail parity tetap harus diuji",
+    "partial": "Sebagian mekanisme ada, ada langkah/varian belum setara",
+    "different": "Perilaku web berbeda dan perlu keputusan implementasi kompatibilitas",
+    "missing": "Belum ada workflow setara di web",
+    "external": "Memerlukan layanan/protokol/provider/kredensial tambahan",
+    "not_supported_upstream": "Panduan secara eksplisit menyebut belum diimplementasikan atau bukan fitur otomatis GnuCash"
+  },
+  "workflows": [
+    {
+      "id": "BOOK-01",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "Buku baru dan template COA",
+      "webStatus": "partial",
+      "gnucashFlow": "Buat buku, pilih mata uang dan template, tinjau akun, simpan, buka lagi",
+      "currentGap": "Seed PPP tersedia; belum ada book wizard atau pemisahan beberapa buku",
+      "references": [
+        "manual:ch03s02.html",
+        "manual:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BOOK-02",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "Buka beberapa buku",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih buku berbeda dan kembali ke buku pertama tanpa mencampur saldo",
+      "currentGap": "Semua koleksi Finance saat ini satu entitas PPP",
+      "references": [
+        "guide:ch02s04.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BOOK-03",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "Simpan dan Save As",
+      "webStatus": "partial",
+      "gnucashFlow": "Commit transaksi lalu buat salinan buku dengan identitas dan format terpisah",
+      "currentGap": "Simpan database tersedia; belum ada ekspor buku atau Save As",
+      "references": [
+        "guide:ch02s04.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BOOK-04",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "XML dan SQLite interoperabilitas",
+      "webStatus": "missing",
+      "gnucashFlow": "Baca buku sumber, preview akun/jurnal/komoditas, validasi relasi, impor salinan, round-trip",
+      "currentGap": "Belum ada parser/serializer buku GnuCash",
+      "references": [
+        "guide:ch02s04.html",
+        "guide:apas03.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BOOK-05",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "MySQL dan PostgreSQL transport",
+      "webStatus": "external",
+      "gnucashFlow": "Pilih sumber database dan kredensial, validasi skema lalu baca/tulis buku yang dipilih",
+      "currentGap": "Memerlukan adaptor penyimpanan serta otorisasi koneksi; MongoDB bukan format buku GnuCash",
+      "references": [
+        "guide:ch02s04.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BOOK-06",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "Backup dan restore",
+      "webStatus": "missing",
+      "gnucashFlow": "Buat snapshot utuh, verifikasi, pilih snapshot, preview restore, pulihkan semua relasi",
+      "currentGap": "Belum ada workflow backup Finance termasuk audit/dokumen/konfigurasi",
+      "references": [
+        "guide:ch02s05.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BOOK-07",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "Pemulihan jurnal log",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih backup dan log yang cocok, replay pada salinan, periksa relasi bisnis",
+      "currentGap": "Audit web bukan parser replay .log GnuCash",
+      "references": [
+        "guide:ch02s05.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BOOK-08",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "Kontrol akses bersamaan",
+      "webStatus": "partial",
+      "gnucashFlow": "Buka buku yang sedang dipakai, tangani peringatan lock; backend SQL desktop bukan mekanisme kolaborasi multi-user",
+      "currentGap": "Web memiliki workflow lock dan revision check; perlu diperluas ke semua dokumen sebagai padanan proteksi buku pada web multi-user",
+      "references": [
+        "guide:ch02s04.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BOOK-09",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "Properti buku dan counter",
+      "webStatus": "partial",
+      "gnucashFlow": "Atur perusahaan, default pajak, nomor berikutnya, budget default dan opsi register",
+      "currentGap": "Pengaturan periode/pajak/akses ada; book options dan counters belum lengkap",
+      "references": [
+        "manual:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BOOK-10",
+      "area": "Buku, penyimpanan, pemulihan",
+      "phase": "F0",
+      "title": "Migrasi buku lama",
+      "webStatus": "missing",
+      "gnucashFlow": "Impor salinan, laporkan orphan/lot/komoditas/num/action, konfirmasi hasil tanpa menyentuh sumber",
+      "currentGap": "Belum ada import buku atau laporan rekonsiliasi migrasi",
+      "references": [
+        "guide:ch02s06.html",
+        "guide:apa.html",
+        "guide:apas02.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-01",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Pohon akun dan saldo induk",
+      "webStatus": "available",
+      "gnucashFlow": "Buka daftar akun, expand/collapse, lihat total subakun, buka register akun",
+      "currentGap": "Sudah ada; verifikasi baseline pada browser dan report rollup",
+      "references": [
+        "manual:ch04s02.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-02",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Tipe akun lengkap",
+      "webStatus": "partial",
+      "gnucashFlow": "Buat bank, cash, credit card, asset, liability, equity, income, expense, AR/AP, stock, mutual fund dan trading",
+      "currentGap": "Belum ada credit card, securities, trading; legacy Currency perlu kompatibilitas impor",
+      "references": [
+        "manual:ch05s04.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-03",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Akun baru dengan saldo awal",
+      "webStatus": "partial",
+      "gnucashFlow": "Isi identitas dan tanggal/nominal saldo awal; simpan akun serta jurnal lawan equity bersama",
+      "currentGap": "Saldo awal harus dibuat lewat jurnal manual terpisah",
+      "references": [
+        "manual:ch05s04.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-04",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Edit identitas akun",
+      "webStatus": "available",
+      "gnucashFlow": "Ubah kode/nama/deskripsi, simpan, register lama tetap mengacu ID sama",
+      "currentGap": "Sudah ada dengan audit",
+      "references": [
+        "manual:ch05s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-05",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Ubah parent dan tipe",
+      "webStatus": "missing",
+      "gnucashFlow": "Pindahkan akun, tinjau keluarga/komoditas/subakun, simpan tanpa siklus",
+      "currentGap": "Endpoint edit hanya menerima label dan status aktif",
+      "references": [
+        "manual:ch05s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-06",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Renumber subakun",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih parent, prefix/interval, preview nomor, validasi duplikat lalu terapkan",
+      "currentGap": "Belum ada renumber batch",
+      "references": [
+        "manual:ch05s06.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-07",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Hidden berbeda dari nonaktif",
+      "webStatus": "missing",
+      "gnucashFlow": "Sembunyikan dari pohon tetapi tetap tawarkan di transfer; Show Hidden memunculkannya",
+      "currentGap": "Web hanya punya isActive yang juga memblokir posting",
+      "references": [
+        "manual:ch05s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-08",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Placeholder",
+      "webStatus": "partial",
+      "gnucashFlow": "Tandai grup read-only; grup tidak ditawarkan untuk posting tetapi anaknya boleh",
+      "currentGap": "Perilaku dasar ada; ubah placeholder existing belum ada",
+      "references": [
+        "manual:ch05s04.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-09",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Warna, catatan dan tax-related",
+      "webStatus": "missing",
+      "gnucashFlow": "Atur warna tab, notes, flag pelaporan pajak lalu buka register/report terkait",
+      "currentGap": "Deskripsi belum setara notes/warna/tax mapping",
+      "references": [
+        "manual:ch05s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-10",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Hapus akun kosong",
+      "webStatus": "available",
+      "gnucashFlow": "Pilih akun tanpa relasi, konfirmasi hapus, periksa daftar dan audit",
+      "currentGap": "Sudah ada dengan penolakan akun terpakai",
+      "references": [
+        "manual:ch05s07.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-11",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Hapus/pindah akun terpakai",
+      "webStatus": "missing",
+      "gnucashFlow": "Tinjau subakun dan transaksi; pilih pemindahan/penghapusan yang didukung; periksa seluruh pasangan split",
+      "currentGap": "Web selalu menolak akun terpakai; detail dialog 5.17 harus diuji di buku disposable",
+      "references": [
+        "manual:ch05s07.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "ACCT-12",
+      "area": "Daftar akun dan struktur",
+      "phase": "F1",
+      "title": "Cari/filter/sort akun",
+      "webStatus": "partial",
+      "gnucashFlow": "Cari nama/kode, filter tipe/hidden/zero/unused, sort kolom dan pertahankan saat kembali",
+      "currentGap": "Hanya pencarian, collapse dan cutoff sederhana",
+      "references": [
+        "manual:ch04s02.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/accounts.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-01",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Simpan transaksi dua akun",
+      "webStatus": "available",
+      "gnucashFlow": "Pilih akun lawan, isi satu sisi jumlah, Enter/Simpan lalu kedua saldo berubah",
+      "currentGap": "Simpan langsung tersedia dan diuji; layout/input keyboard belum identik",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-02",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Edit sel register existing",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih sel transaksi tersimpan, ubah header/split, Enter commit, Escape/Cancel batalkan",
+      "currentGap": "Editor web masih modal detail; belum inline di sel existing",
+      "references": [
+        "manual:ch06s06.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-03",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Register multi-tab",
+      "webStatus": "missing",
+      "gnucashFlow": "Buka akun A dan B, ubah filter masing-masing, pindah tab, kembali dengan posisi/editor sama",
+      "currentGap": "Web hanya satu accountId aktif dalam URL",
+      "references": [
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-04",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Basic, auto-split, transaction-journal",
+      "webStatus": "partial",
+      "gnucashFlow": "Ganti mode tampilan lalu pilih transaksi agar split otomatis terbuka sesuai mode",
+      "currentGap": "Expand split ada; mode GnuCash belum tersedia",
+      "references": [
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-05",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Double-line dan memo/notes/action",
+      "webStatus": "partial",
+      "gnucashFlow": "Tampilkan baris kedua, isi notes transaksi dan action split tanpa menukar Num",
+      "currentGap": "Hanya description/reference dan memo split",
+      "references": [
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-06",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Enter dan Tab",
+      "webStatus": "missing",
+      "gnucashFlow": "Tab berpindah sel/split; Enter menyelesaikan edit dan pindah baris sesuai aturan register",
+      "currentGap": "Web memakai form submit dan tab browser biasa",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-07",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Auto-fill deskripsi dan akun",
+      "webStatus": "missing",
+      "gnucashFlow": "Ketik deskripsi transaksi lama lalu Tab untuk menyarankan akun/jumlah; klik mouse berbeda",
+      "currentGap": "Belum ada autocomplete transaksi terdahulu",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-08",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Nomor otomatis dan shortcut tanggal",
+      "webStatus": "missing",
+      "gnucashFlow": "Num plus/minus mengikuti nomor akun; shortcut tanggal dan kalender mempertahankan hasil input",
+      "currentGap": "Tanggal kalender ada; numbering dan shortcut khusus belum ada",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-09",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Label debit/kredit sesuai akun",
+      "webStatus": "partial",
+      "gnucashFlow": "Bank deposit/withdrawal, credit card payment/charge; formal labels bisa dipilih",
+      "currentGap": "Web memakai debit/kredit tetap",
+      "references": [
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-10",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Split banyak akun",
+      "webStatus": "available",
+      "gnucashFlow": "Tambah/hapus split, validasi pasangan, simpan seluruh jurnal dan lihat dari akun lawan",
+      "currentGap": "Sudah ada pada form; belum seluruh interaksi inline",
+      "references": [
+        "manual:ch06s04.html",
+        "manual:ch06s02.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-11",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Auto Imbalance dan repair",
+      "webStatus": "different",
+      "gnucashFlow": "Selesaikan entry belum berpasangan; buat split Imbalance mata uang itu dan tandai untuk diperbaiki",
+      "currentGap": "Web menolak simpan tidak seimbang; tidak membuat Imbalance otomatis",
+      "references": [
+        "manual:ch06s04.html",
+        "manual:ch06s02.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-12",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Edit tersimpan dengan revisi",
+      "webStatus": "available",
+      "gnucashFlow": "Edit seluruh split dan header, simpan versi baru; revisi basi ditolak",
+      "currentGap": "Sudah ada dengan audit, pembatasan owner/periode/relasi",
+      "references": [
+        "manual:ch06s06.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-13",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Hapus transaksi utuh",
+      "webStatus": "different",
+      "gnucashFlow": "Hapus transaksi beserta semua split; saldo semua akun berubah bersama",
+      "currentGap": "Web soft archive dan restore; jejak audit tambahan tetap dipertahankan",
+      "references": [
+        "manual:ch06s07.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-14",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Hapus split",
+      "webStatus": "partial",
+      "gnucashFlow": "Hapus satu split lalu perbaiki/imbalance sesuai register; jangan menghapus pasangan diam-diam",
+      "currentGap": "Web hanya mengizinkan penyimpanan akhir yang seimbang",
+      "references": [
+        "manual:ch06s09.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-15",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Void dan unvoid",
+      "webStatus": "missing",
+      "gnucashFlow": "Isi alasan, nolkan dampak semua split sambil menyimpan nilai asli, lalu unvoid memulihkan",
+      "currentGap": "Arsip dan reversal bukan pengganti status v",
+      "references": [
+        "manual:ch06s11.html",
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-16",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Reversal",
+      "webStatus": "partial",
+      "gnucashFlow": "Buat jurnal lawan bertanggal kini, telusuri ke original dan lihat efek per tanggal",
+      "currentGap": "Sudah ada; permission dan aturan tanggal web lebih ketat",
+      "references": [
+        "manual:ch06s08.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-17",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Copy/cut/paste dan duplicate",
+      "webStatus": "partial",
+      "gnucashFlow": "Salin seluruh transaksi ke baris baru; duplicate memilih tanggal dan Num baru",
+      "currentGap": "Duplicate ada; clipboard transaksi dan cut/paste belum ada",
+      "references": [
+        "manual:ch06s10.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-18",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Jump ke akun lawan",
+      "webStatus": "available",
+      "gnucashFlow": "Pilih transfer/split lalu buka register akun lawan",
+      "currentGap": "Link transfer tersedia; posisi transaksi tujuan belum disorot",
+      "references": [
+        "manual:ch06s12.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-19",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Cari transaksi multi-kriteria",
+      "webStatus": "partial",
+      "gnucashFlow": "Gabungkan tanggal/jumlah/deskripsi/memo/akun/status, refine hasil, buka search register",
+      "currentGap": "Hanya q, tanggal, akun, status dan pagination",
+      "references": [
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-20",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Sort/filter dan batas saldo",
+      "webStatus": "partial",
+      "gnucashFlow": "Sort beberapa kunci, filter cleared/void/future, tampilkan present/future/reconciled/projected minimum",
+      "currentGap": "Register dasar dan saldo berjalan ada; variasi lanjutan belum ada",
+      "references": [
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-21",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Asosiasi file dan URL",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih file atau URL, simpan, buka association, ganti/hapus, cancel tidak mengubah",
+      "currentGap": "Belum ada attachment/location pada jurnal",
+      "references": [
+        "manual:ch06s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-22",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Cetak cek satu/banyak",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih transaksi/hasil cari, atur template/posisi/tanggal, preview lalu print",
+      "currentGap": "Belum ada layout cek atau wizard cetak",
+      "references": [
+        "manual:ch06s15.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REG-23",
+      "area": "Register dan transaksi",
+      "phase": "F1",
+      "title": "Buka transaksi kosong",
+      "webStatus": "partial",
+      "gnucashFlow": "Blank memindahkan fokus ke baris kosong tanpa mengubah transaksi lama",
+      "currentGap": "Entri cepat tersedia; tidak ada Blank toolbar/fokus register",
+      "references": [
+        "manual:ch06s02.html",
+        "manual:ch04s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_components/ledger-table.tsx"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REC-01",
+      "area": "Cleared dan rekonsiliasi",
+      "phase": "F2",
+      "title": "Status n/c/y",
+      "webStatus": "available",
+      "gnucashFlow": "Klik n/c pada split; y hanya sesudah selesai rekonsiliasi",
+      "currentGap": "Sudah ada pada bank/cash",
+      "references": [
+        "manual:ch06s11.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reconciliation.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REC-02",
+      "area": "Cleared dan rekonsiliasi",
+      "phase": "F2",
+      "title": "Status f",
+      "webStatus": "not_supported_upstream",
+      "gnucashFlow": "Tampilkan hanya bila benar didukung build; jangan membuat seolah frozen sudah tersedia",
+      "currentGap": "Manual menyatakan Frozen belum diimplementasikan",
+      "references": [
+        "manual:ch06s11.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reconciliation.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REC-03",
+      "area": "Cleared dan rekonsiliasi",
+      "phase": "F2",
+      "title": "Saldo awal/akhir dan outstanding",
+      "webStatus": "available",
+      "gnucashFlow": "Mulai dari saldo rekonsiliasi lalu pilih mutasi yang ada di statement; mutasi lain tetap outstanding",
+      "currentGap": "Sudah ada dan diuji buku70 versus statement100",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reconciliation.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REC-04",
+      "area": "Cleared dan rekonsiliasi",
+      "phase": "F2",
+      "title": "Funds In/Out dan selection",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih semua/per-baris di dua panel, sort kolom, periksa subtotal dan selisih",
+      "currentGap": "Web satu tabel pilihan; belum dua panel/shortcut lengkap",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reconciliation.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REC-05",
+      "area": "Cleared dan rekonsiliasi",
+      "phase": "F2",
+      "title": "Postpone/resume",
+      "webStatus": "partial",
+      "gnucashFlow": "Simpan progress tanpa y; buka lagi dan lanjutkan pilihan sebelumnya",
+      "currentGap": "Simpan pilihan draft tersedia; status/dialog berbeda",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reconciliation.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REC-06",
+      "area": "Cleared dan rekonsiliasi",
+      "phase": "F2",
+      "title": "Selesai/buka kembali",
+      "webStatus": "partial",
+      "gnucashFlow": "Selesaikan saat selisih nol; koreksi y melalui workflow yang jelas",
+      "currentGap": "Web hanya admin dapat reopen yang terakhir; lebih ketat dari desktop",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reconciliation.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REC-07",
+      "area": "Cleared dan rekonsiliasi",
+      "phase": "F2",
+      "title": "Credit-card/loan reconciliation",
+      "webStatus": "missing",
+      "gnucashFlow": "Rekonsiliasi liabilitas kartu/pinjaman lalu opsi mencatat pembayaran",
+      "currentGap": "Web memfilter rekening rekonsiliasi ke bank/cash",
+      "references": [
+        "manual:ch05s08.html",
+        "guide:ch07s04.html",
+        "guide:ch08s07.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reconciliation.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REC-08",
+      "area": "Cleared dan rekonsiliasi",
+      "phase": "F2",
+      "title": "Bunga dan biaya selama reconcile",
+      "webStatus": "partial",
+      "gnucashFlow": "Tambahkan bunga/biaya dari dialog reconcile dan langsung terlihat dalam pilihan",
+      "currentGap": "Bisa dicatat terpisah; belum dialog bunga terintegrasi",
+      "references": [
+        "manual:ch05s08.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reconciliation.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "REC-09",
+      "area": "Cleared dan rekonsiliasi",
+      "phase": "F2",
+      "title": "Subakun dan edit dari reconcile",
+      "webStatus": "missing",
+      "gnucashFlow": "Include subaccounts lalu jump/edit jurnal dari jendela reconcile dengan hasil konsisten",
+      "currentGap": "Belum mendukung scope subakun pada statement",
+      "references": [
+        "manual:ch05s08.html",
+        "manual:ch04s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reconciliation.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SCHED-01",
+      "area": "Jadwal dan Since Last Run",
+      "phase": "F2",
+      "title": "Jadwal dari transaksi",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih transaksi, Schedule, isi nama/frekuensi, edit template, simpan",
+      "currentGap": "Buat dari template journal tersedia; belum dari tombol konteks transaksi",
+      "references": [
+        "manual:ch06s13.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SCHED-02",
+      "area": "Jadwal dan Since Last Run",
+      "phase": "F2",
+      "title": "Frekuensi dan anchor",
+      "webStatus": "partial",
+      "gnucashFlow": "Atur frekuensi/interval/tanggal; akhir bulan dan tahun kabisat tetap berpatokan pada anchor",
+      "currentGap": "Daily/weekly/monthly/yearly tersedia; pola semi-monthly/multi-recurrence perlu ditambah",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SCHED-03",
+      "area": "Jadwal dan Since Last Run",
+      "phase": "F2",
+      "title": "Batas occurrence dan tanpa akhir",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih never end, end date atau jumlah occurrence lalu cek next due",
+      "currentGap": "Web mewajibkan endDate; belum batas hitungan",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SCHED-04",
+      "area": "Jadwal dan Since Last Run",
+      "phase": "F2",
+      "title": "Editor split/formula",
+      "webStatus": "missing",
+      "gnucashFlow": "Ubah akun/memo/formula jumlah variabel; isi variabel saat occurrence diproses",
+      "currentGap": "Template web snapshot split tetap",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SCHED-05",
+      "area": "Jadwal dan Since Last Run",
+      "phase": "F2",
+      "title": "Reminder dan auto-create",
+      "webStatus": "missing",
+      "gnucashFlow": "Atur reminder/create advance days; startup menampilkan occurrence yang perlu ditindak",
+      "currentGap": "Belum ada preferensi startup/reminder atau auto-create worker",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SCHED-06",
+      "area": "Jadwal dan Since Last Run",
+      "phase": "F2",
+      "title": "Ignore dan postpone occurrence",
+      "webStatus": "missing",
+      "gnucashFlow": "Skip satu tanggal; postpone tetap menyimpan tanggal asli untuk diproses nanti",
+      "currentGap": "Hanya generate sekali; tidak ada status per occurrence",
+      "references": [
+        "manual:ch08s02.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SCHED-07",
+      "area": "Jadwal dan Since Last Run",
+      "phase": "F2",
+      "title": "Review dan generate idempotent",
+      "webStatus": "partial",
+      "gnucashFlow": "Review daftar To-create lalu commit satu batch dan buka transaksi hasil",
+      "currentGap": "Generate idempotent per tanggal ada; belum Since Last Run batch lengkap",
+      "references": [
+        "manual:ch08s02.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SCHED-08",
+      "area": "Jadwal dan Since Last Run",
+      "phase": "F2",
+      "title": "Edit/disable/delete jadwal",
+      "webStatus": "partial",
+      "gnucashFlow": "Edit jadwal masa depan atau nonaktifkan/hapus tanpa mengubah jurnal yang sudah dihasilkan",
+      "currentGap": "Edit/disable ada; penghapusan dan last/next-run summary belum lengkap",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SCHED-09",
+      "area": "Jadwal dan Since Last Run",
+      "phase": "F2",
+      "title": "Kalender upcoming",
+      "webStatus": "missing",
+      "gnucashFlow": "Lihat hari terjadwal dan klik/hover tanggal untuk daftar transaksi",
+      "currentGap": "Web hanya tabel preview",
+      "references": [
+        "manual:ch06s14.html",
+        "manual:ch04s06.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-01",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "CSV bank normalisasi",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih base account, periode, preview row/total/duplicate lalu simpan",
+      "currentGap": "Paste CSV empat kolom tersedia; belum upload/mapping wizard",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-02",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "CSV mapping kolom",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih encoding/delimiter/date/decimal/header, petakan kolom, simpan preset dan pakai lagi",
+      "currentGap": "Format web wajib date/reference/description/amount",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-03",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "CSV multi-split",
+      "webStatus": "missing",
+      "gnucashFlow": "Kelompokkan header dan beberapa split, preview keseimbangan tiap transaksi, impor atomik",
+      "currentGap": "Belum ada grouped transaction importer",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-04",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "OFX/QFX",
+      "webStatus": "missing",
+      "gnucashFlow": "Baca account ID/currency/FITID, kaitkan akun, match existing, simpan identitas impor",
+      "currentGap": "Belum ada parser dan dedup identitas bank",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-05",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "QIF banyak file",
+      "webStatus": "missing",
+      "gnucashFlow": "Muat beberapa file, pilih format tanggal, map akun/kategori/payee dan cek hasil",
+      "currentGap": "Belum ada wizard QIF",
+      "references": [
+        "manual:ch03s03.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-06",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "AqBanking file formats",
+      "webStatus": "external",
+      "gnucashFlow": "Parse CAMT/MT940 dan format yang didukung build melalui adaptor yang sesuai",
+      "currentGap": "Butuh parser/adaptor tambahan, bukan sekadar ubah ekstensi",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-07",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "Matcher dan Match Picker",
+      "webStatus": "partial",
+      "gnucashFlow": "Saran match berdasarkan akun/nilai/tanggal/deskripsi; pilih update, match, new atau skip",
+      "currentGap": "Exact amount match/new manual ada; belum scoring dan batch decision",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-08",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "Import mapping history",
+      "webStatus": "missing",
+      "gnucashFlow": "Ingat pemetaan payee/memo ke akun; edit/hapus aturan dan koreksi saran berikutnya",
+      "currentGap": "Belum ada Import Map Editor",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-09",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "Tambah jurnal dari mutasi",
+      "webStatus": "available",
+      "gnucashFlow": "Pilih akun lawan untuk baris bank, derive jumlah/tanggal lalu create+match satu kali",
+      "currentGap": "Sudah ada dan diuji",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-10",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "Impor customer/vendor",
+      "webStatus": "missing",
+      "gnucashFlow": "Preview kolom dan owner ID, create/update master, laporkan error tiap row",
+      "currentGap": "Belum ada importer master bisnis",
+      "references": [
+        "guide:ch18s02.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-11",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "Impor invoice/bill",
+      "webStatus": "missing",
+      "gnucashFlow": "Kelompokkan ID dokumen; invalid satu item membatalkan dokumen itu; dokumen lain diproses",
+      "currentGap": "Belum ada importer header/item/posting bisnis",
+      "references": [
+        "guide:ch18.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-12",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "Ekspor akun dan transaksi",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih akun/periode/splits, ekspor lossless lalu impor ulang untuk membandingkan",
+      "currentGap": "CSV laporan ada; bukan ekspor transaksi round-trip",
+      "references": [
+        "manual:ch06s17.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "IO-13",
+      "area": "Impor, ekspor dan pemetaan",
+      "phase": "F2",
+      "title": "Batal impor dan duplikasi",
+      "webStatus": "partial",
+      "gnucashFlow": "Cancel sebelum commit tidak menulis; retry setelah commit tidak menggandakan; draft dapat dibuang",
+      "currentGap": "Fingerprint dan discard draft ada; full import-job rollback/report belum ada",
+      "references": [
+        "manual:ch06s16.html",
+        "guide:ch03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/bank.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-01",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Master pelanggan/pemasok",
+      "webStatus": "partial",
+      "gnucashFlow": "New/find/edit active parties dengan billing/shipping/terms/default tax/currency",
+      "currentGap": "Master ERP dipakai; field dan business overview belum setara",
+      "references": [
+        "manual:ch07s03.html",
+        "manual:ch07s09.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-02",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Billing terms",
+      "webStatus": "partial",
+      "gnucashFlow": "Atur net days/due-day/discount; gunakan default pihak dan override dokumen",
+      "currentGap": "Jatuh tempo ERP ada; belum editor terms dan diskon pembayaran lengkap",
+      "references": [
+        "manual:ch04s08.html",
+        "guide:ch13s02.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-03",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Company dan document counters",
+      "webStatus": "partial",
+      "gnucashFlow": "Atur identitas perusahaan dan pola nomor, buat dokumen baru tanpa duplikat",
+      "currentGap": "Format ERP ada; belum seluruh counter/default GnuCash",
+      "references": [
+        "manual:ch04s08.html",
+        "guide:ch13s02.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-04",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Itemized invoice/bill",
+      "webStatus": "partial",
+      "gnucashFlow": "Tambah line qty/rate/akun/taxable/taxincluded/discount/action; total per line akurat",
+      "currentGap": "Dokumen ERP ada; posting Finance masih satu counter account per dokumen",
+      "references": [
+        "manual:ch07s04.html",
+        "manual:ch07s10.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-05",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Tax table per line",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih tabel berisi beberapa tax components termasuk inclusive/exclusive dan akun masing-masing",
+      "currentGap": "Konfigurasi pajak Finance belum terhubung ke seluruh line invoice",
+      "references": [
+        "manual:ch04s08.html",
+        "guide:ch13s02.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-06",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Posting dokumen",
+      "webStatus": "available",
+      "gnucashFlow": "Pilih post/due date dan AR/AP; jurnal dan open item diakui bersama",
+      "currentGap": "Sudah ada, nilai bersumber dari dokumen ERP",
+      "references": [
+        "manual:ch07s04.html",
+        "manual:ch07s10.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-07",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Unpost/edit/repost",
+      "webStatus": "partial",
+      "gnucashFlow": "Unpost, edit sumber, repost dan verifikasi payment/lot relation tanpa kas ganda",
+      "currentGap": "Ada; alokasi aktif/nota kredit memblokir dan perlu dikoreksi dahulu",
+      "references": [
+        "manual:ch07s04.html",
+        "manual:ch07s10.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-08",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Invoice/vendor credit note",
+      "webStatus": "partial",
+      "gnucashFlow": "Buat credit note sebagai dokumen, edit/post/unpost dan net dengan invoice/refund",
+      "currentGap": "Web credit note dibatasi sisa tagihan dan akun sumber; bukan siklus dokumen penuh",
+      "references": [
+        "manual:ch07s04.html",
+        "manual:ch07s10.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-09",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Partial dan multi-invoice payment",
+      "webStatus": "available",
+      "gnucashFlow": "Pilih pihak, centang tagihan, ubah jumlah parsial, proses satu kas dengan beberapa alokasi",
+      "currentGap": "Sudah ada",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-10",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Overpayment/prepayment",
+      "webStatus": "available",
+      "gnucashFlow": "Terima/bayar lebih dahulu, simpan sisa AR/AP dan pakai untuk invoice berikutnya",
+      "currentGap": "Sudah ada dengan alokasi bertanggal",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-11",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Edit Payment",
+      "webStatus": "partial",
+      "gnucashFlow": "Buka pembayaran, ubah dokumen/nominal/pihak/transfer sesuai aturan dan simpan koreksi",
+      "currentGap": "Reallocate tersedia; ganti jumlah/akun melalui batal+catat ulang",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-12",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Assign as Payment",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih bank entry existing, pilih pihak/invoice dan konversi tanpa bank split baru",
+      "currentGap": "Dibatasi dua split, pilih invoice melalui detail sesudah penetapan",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-13",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Pembatalan pembayaran",
+      "webStatus": "available",
+      "gnucashFlow": "Balik kas+kontrol dan lepaskan alokasi bertanggal dalam satu commit",
+      "currentGap": "Sudah ada, matched/reconciled memerlukan koreksi lebih dahulu",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-14",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Refund credit/uang muka",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih sisa kredit pihak, catat kas keluar/masuk berlawanan lalu tutup kredit yang dipilih",
+      "currentGap": "Belum ada refund kas pihak",
+      "references": [
+        "manual:ch07s06.html",
+        "manual:ch07s12.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-15",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Write-off bad debt",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih invoice, nilai dan akun bad debt, lunaskan receivable tanpa kas fiktif",
+      "currentGap": "Kontrol AR/AP dibatasi; belum workflow write-off khusus",
+      "references": [
+        "guide:ch13s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-16",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Cetak invoice dan statement",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih dokumen/pihak, opsi item/tax/logo/stylesheet, preview PDF/HTML lalu print",
+      "currentGap": "Ekspor ERP dan statement CSV ada; belum semua printable business reports",
+      "references": [
+        "manual:ch07s07.html",
+        "manual:ch07s04.html",
+        "manual:ch09s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-17",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Customer/vendor jobs",
+      "webStatus": "missing",
+      "gnucashFlow": "Buat job milik pihak, kaitkan invoice/bill, temukan dokumen dan report per job",
+      "currentGap": "Relasi PO/SO ERP bukan otomatis setara Customer Job GnuCash",
+      "references": [
+        "manual:ch07s05.html",
+        "manual:ch07s11.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BIZ-18",
+      "area": "Pelanggan, pemasok, invoice dan pembayaran",
+      "phase": "F2",
+      "title": "Rebill vendor expense",
+      "webStatus": "missing",
+      "gnucashFlow": "Tandai bill line yang dapat ditagih ke customer/job, buat invoice tanpa tagih dua kali",
+      "currentGap": "Belum ada hubungan billable/chargeback",
+      "references": [
+        "guide:ch13s04.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/business.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "EMP-01",
+      "area": "Karyawan, expense voucher dan payroll",
+      "phase": "F2",
+      "title": "Employee master",
+      "webStatus": "missing",
+      "gnucashFlow": "Buat/find/edit employee, alamat bayar, terms, currency, default rate/hour dan status",
+      "currentGap": "User ERP untuk login bukan master employee Finance",
+      "references": [
+        "manual:ch07s13.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "EMP-02",
+      "area": "Karyawan, expense voucher dan payroll",
+      "phase": "F2",
+      "title": "Expense voucher/credit note",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih employee, itemize expense, post ke AP, reimbursen/net kredit lalu laporkan",
+      "currentGap": "Belum ada voucher engine",
+      "references": [
+        "manual:ch07s13.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "EMP-03",
+      "area": "Karyawan, expense voucher dan payroll",
+      "phase": "F2",
+      "title": "Chargeback customer/job",
+      "webStatus": "missing",
+      "gnucashFlow": "Tandai expense employee yang dapat ditagih lalu kaitkan customer/job/invoice",
+      "currentGap": "Belum ada employee billable linkage",
+      "references": [
+        "manual:ch07s13.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "EMP-04",
+      "area": "Karyawan, expense voucher dan payroll",
+      "phase": "F2",
+      "title": "Pencatatan payroll manual",
+      "webStatus": "partial",
+      "gnucashFlow": "Masukkan hasil hitungan eksternal ke salary, tax liabilities, employer costs dan net bank",
+      "currentGap": "Split manual mampu; report/filter per employee belum lengkap",
+      "references": [
+        "guide:ch13s05.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "EMP-05",
+      "area": "Karyawan, expense voucher dan payroll",
+      "phase": "F2",
+      "title": "Kalkulasi payroll otomatis",
+      "webStatus": "not_supported_upstream",
+      "gnucashFlow": "Perhitungan pajak dan potongan dilakukan di luar GnuCash lalu hasilnya dibukukan",
+      "currentGap": "Guide tidak menjanjikan payroll engine; jangan klaim ini fitur desktop yang harus disalin",
+      "references": [
+        "guide:ch13s05.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BUD-01",
+      "area": "Anggaran",
+      "phase": "F2",
+      "title": "Beberapa budget bernama",
+      "webStatus": "missing",
+      "gnucashFlow": "Buat budget A/B dengan nama/notes/default; pilih untuk editor dan laporan",
+      "currentGap": "Web hanya angka per month/account tanpa budget header",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BUD-02",
+      "area": "Anggaran",
+      "phase": "F2",
+      "title": "Grid akun x periode",
+      "webStatus": "partial",
+      "gnucashFlow": "Edit sel banyak akun/period sekaligus dengan Enter; semua tipe akun bisa dibudget",
+      "currentGap": "Web form monthly/annual untuk income/expense saja",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BUD-03",
+      "area": "Anggaran",
+      "phase": "F2",
+      "title": "Periode dan jumlah periode",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih awal, unit/frekuensi dan jumlah kolom; ubah opsi tanpa merusak nilai lain",
+      "currentGap": "Monthly/annual terbatas",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BUD-04",
+      "area": "Anggaran",
+      "phase": "F2",
+      "title": "Estimate from actual",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih akun dan rentang historis, preview estimasi/rounding, terapkan ke budget",
+      "currentGap": "Belum ada estimasi",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BUD-05",
+      "area": "Anggaran",
+      "phase": "F2",
+      "title": "All periods dan notes",
+      "webStatus": "missing",
+      "gnucashFlow": "Set/add/multiply nilai rentang periode; simpan catatan per akun/periode",
+      "currentGap": "Belum ada batch edit atau notes",
+      "references": [
+        "manual:ch04s07.html",
+        "guide:ch14s02.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "BUD-06",
+      "area": "Anggaran",
+      "phase": "F2",
+      "title": "Budget reports",
+      "webStatus": "partial",
+      "gnucashFlow": "Bandingkan actual/variance lalu tampilkan budget income/balance sheet/flow/chart",
+      "currentGap": "Variance tabel ada; laporan projected lengkap belum ada",
+      "references": [
+        "guide:ch14s03.html",
+        "manual:ch09s03.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/planning.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-01",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Trial balance/neraca/laba rugi",
+      "webStatus": "available",
+      "gnucashFlow": "Pilih cutoff dan periode, cek debit=credit dan equity termasuk retained earnings",
+      "currentGap": "Laporan dasar tersedia dengan exact money",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-02",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Arus kas",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih akun kas/periode dan klasifikasi; telusuri ke transaksi dan periksa saldo awal/akhir",
+      "currentGap": "Kategori arus kas tersedia; opsi/chart GnuCash belum lengkap",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-03",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Transaction report",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih beberapa akun, detail split, sort/subtotal dua tingkat, filter memo/status dan export",
+      "currentGap": "Web ledger/report sederhana saja",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-04",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "General ledger dan account report",
+      "webStatus": "partial",
+      "gnucashFlow": "Buka laporan akun/register, klik jurnal lalu kembali ke opsi semula",
+      "currentGap": "Register tersedia; seluruh printable register/general-ledger options belum ada",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-05",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Balance/income/expense charts",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih seri waktu/akun/level dan pie/bar/scatter; angka sama dengan tabel ledger",
+      "currentGap": "Dashboard dasar ada; belum katalog grafik lengkap",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-06",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Aging dan party statements",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih due/post date, aging buckets, alamat, credits dan cutoff; print/export",
+      "currentGap": "Aging dan statement tersedia; opsi cetak/filter belum setara",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-07",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Profitability, job dan employee reports",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih pihak/job/employee dan periode untuk income/expense/paid/outstanding",
+      "currentGap": "Belum ada business reports lengkap",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-08",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Investment/performance/lot reports",
+      "webStatus": "missing",
+      "gnucashFlow": "Tampilkan quantity, basis, quote source, gain realized/unrealized dan return",
+      "currentGap": "Belum ada engine securities",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-09",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Saved report configuration",
+      "webStatus": "missing",
+      "gnucashFlow": "Save As konfigurasi bernama, buka ulang, edit opsi/copy/delete config",
+      "currentGap": "URL filter bukan named report configuration",
+      "references": [
+        "guide:ch10s02.html",
+        "manual:ch09s02.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-10",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Multi-column dan custom reports",
+      "webStatus": "missing",
+      "gnucashFlow": "Susun beberapa report pada satu halaman dan simpan konfigurasi bersama",
+      "currentGap": "Belum ada report composition atau custom report API",
+      "references": [
+        "manual:ch09s05.html",
+        "manual:ch09s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-11",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Regional tax dan TXF",
+      "webStatus": "missing",
+      "gnucashFlow": "Petakan akun ke kategori pajak yang didukung, pilih tahun lalu ekspor/print",
+      "currentGap": "Pajak Indonesia/Coretax tidak boleh dianggap otomatis sama dengan TXF regional",
+      "references": [
+        "manual:ch09s03.html",
+        "guide:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "RPT-12",
+      "area": "Laporan, grafik dan cetak",
+      "phase": "F3",
+      "title": "Stylesheet dan print/PDF",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih logo/font/footer/layout, page setup, preview, print atau PDF/HTML",
+      "currentGap": "Export report CSV tersedia; belum stylesheet/report printing lengkap",
+      "references": [
+        "manual:ch09s04.html",
+        "manual:ch10s04.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/reports.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "FX-01",
+      "area": "Komoditas, kurs dan multi-mata-uang",
+      "phase": "F0",
+      "title": "Denominasi akun",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih currency/commodity akun dan smallest fraction; saldo memakai quantity akun",
+      "currentGap": "Schema akun/jurnal hanya IDR dan semua split dua desimal",
+      "references": [
+        "manual:ch05s04.html",
+        "guide:ch12.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "FX-02",
+      "area": "Komoditas, kurs dan multi-mata-uang",
+      "phase": "F0",
+      "title": "Amount berbeda dari value",
+      "webStatus": "missing",
+      "gnucashFlow": "Satu split menyimpan quantity account commodity dan value transaction currency",
+      "currentGap": "Hanya debitMinor/creditMinor tersedia; perlu model rasional",
+      "references": [
+        "manual:ch06s05.html",
+        "guide:ch12s02.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "FX-03",
+      "area": "Komoditas, kurs dan multi-mata-uang",
+      "phase": "F0",
+      "title": "Transfer kurs manual",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih dari/ke currency, isi rate atau received amount, preview seluruh split dan rounding",
+      "currentGap": "Transfer web hanya IDR",
+      "references": [
+        "manual:ch06s05.html",
+        "guide:ch12s02.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "FX-04",
+      "area": "Komoditas, kurs dan multi-mata-uang",
+      "phase": "F0",
+      "title": "Price database",
+      "webStatus": "missing",
+      "gnucashFlow": "Tambah/edit/hapus quote pasangan commodity/currency/tanggal/source lalu gunakan di valuasi",
+      "currentGap": "Belum ada price model/editor",
+      "references": [
+        "manual:ch08s06.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "FX-05",
+      "area": "Komoditas, kurs dan multi-mata-uang",
+      "phase": "F0",
+      "title": "Trading accounts",
+      "webStatus": "missing",
+      "gnucashFlow": "Aktifkan book option; sistem membuat split trading per commodity, user tidak mengisi manual",
+      "currentGap": "Belum ada trading account generation atau balance per commodity",
+      "references": [
+        "guide:ch12s03.html",
+        "manual:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "FX-06",
+      "area": "Komoditas, kurs dan multi-mata-uang",
+      "phase": "F0",
+      "title": "Valuasi dan sumber harga report",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih report currency serta nearest/latest/weighted pricing, tangani missing quote",
+      "currentGap": "Report web menjumlahkan IDR langsung",
+      "references": [
+        "guide:ch12s02.html",
+        "manual:ch09s02.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "FX-07",
+      "area": "Komoditas, kurs dan multi-mata-uang",
+      "phase": "F0",
+      "title": "Rekonsiliasi valuta asing",
+      "webStatus": "missing",
+      "gnucashFlow": "Cocokkan statement dalam unit asli akun, tidak memakai nilai konversi laporan",
+      "currentGap": "Belum ada per-currency statement",
+      "references": [
+        "manual:ch05s08.html",
+        "guide:ch12s02.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "FX-08",
+      "area": "Komoditas, kurs dan multi-mata-uang",
+      "phase": "F0",
+      "title": "Online quotes",
+      "webStatus": "external",
+      "gnucashFlow": "Atur source/timezone/credential, preview quote bertanggal, tangani unavailable/stale",
+      "currentGap": "Membutuhkan provider serta adaptor; bukan frontend DLL",
+      "references": [
+        "manual:ch11.html",
+        "manual:ch11s02.html",
+        "manual:ch11s03.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-01",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Security master",
+      "webStatus": "missing",
+      "gnucashFlow": "Daftar namespace/exchange, symbol, name, identifier, fraction dan quote source",
+      "currentGap": "Belum ada commodity/security master",
+      "references": [
+        "manual:ch08s07.html",
+        "guide:ch09s04.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-02",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Opening shares dan buy",
+      "webStatus": "missing",
+      "gnucashFlow": "Catat quantity/unit price/value, bank/broker dan fee yang di-expense atau kapitalisasi",
+      "currentGap": "Belum ada amount/value atau security register",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s05.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-03",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Sell dan short position",
+      "webStatus": "missing",
+      "gnucashFlow": "Jual/cover quantity, periksa saldo, proceeds, fees dan realized gain",
+      "currentGap": "Belum ada securities transaction assistant",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s07.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-04",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Dividend cash/reinvestment",
+      "webStatus": "missing",
+      "gnucashFlow": "Catat dividend cash; reinvestment ditambah purchase; assistant memerlukan dua lintasan",
+      "currentGap": "Belum ada quantity ledger",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s08.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-05",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Return of capital",
+      "webStatus": "missing",
+      "gnucashFlow": "Quantity tetap, basis berkurang, kas bertambah; hindari quote palsu dari price nol",
+      "currentGap": "Model saat ini menolak split nilai nol pada semua akun",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s09.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-06",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Stock split/reverse split/merger",
+      "webStatus": "missing",
+      "gnucashFlow": "Ubah quantity/rasio tanpa mengubah cost basis; fractional cash diproses terpisah",
+      "currentGap": "Belum ada corporate action workflow",
+      "references": [
+        "manual:ch08s04.html",
+        "guide:ch09s10.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-07",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Lots manual",
+      "webStatus": "missing",
+      "gnucashFlow": "Buat lot/title/notes; link/unlink buy/sell split dan lihat balance serta closed date",
+      "currentGap": "Belum ada lot model",
+      "references": [
+        "manual:ch08s10.html",
+        "guide:ch09s07.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-08",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Scrub lots dan capital gain",
+      "webStatus": "missing",
+      "gnucashFlow": "Cocokkan basis historis dengan proceeds, buat gain journal, ulangi tanpa menggandakan",
+      "currentGap": "Belum ada basis/gain engine",
+      "references": [
+        "manual:ch08s10.html",
+        "guide:ch09s07.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-09",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Long/short gain dan fee variants",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih gross/net commissions dan manual gain versus lot engine, jaga basis konsisten",
+      "currentGap": "Belum ada security-specific validation",
+      "references": [
+        "guide:ch09s07.html",
+        "guide:ch11.html",
+        "guide:ch11s04.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "SEC-10",
+      "area": "Sekuritas dan lots",
+      "phase": "F4",
+      "title": "Security foreign currency",
+      "webStatus": "missing",
+      "gnucashFlow": "Pisahkan gain harga security dari FX gain; valuasi dalam report currency",
+      "currentGap": "Bergantung FX dan commodity engine",
+      "references": [
+        "guide:ch12s02.html",
+        "manual:ch08s04.html"
+      ],
+      "codeEvidence": [
+        "backend/models/Finance.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "LOAN-01",
+      "area": "Pinjaman, aset dan penyusutan",
+      "phase": "F4",
+      "title": "Loan repayment calculator",
+      "webStatus": "missing",
+      "gnucashFlow": "Hitung salah satu n/rate/PV/PMT/FV dari empat lainnya; compounding discrete/continuous dan timing pembayaran",
+      "currentGap": "Belum ada kalkulator",
+      "references": [
+        "manual:ch08s08.html",
+        "guide:ch08s03.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/transactions.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "LOAN-02",
+      "area": "Pinjaman, aset dan penyusutan",
+      "phase": "F4",
+      "title": "Mortgage/loan assistant",
+      "webStatus": "missing",
+      "gnucashFlow": "Setup loan, initial principal, payment schedule, principal/interest/escrow split dan formula",
+      "currentGap": "Jurnal tetap dapat dimasukkan manual, belum assistant",
+      "references": [
+        "manual:ch08s03.html",
+        "guide:ch08s04.html",
+        "guide:ch08s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/transactions.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "LOAN-03",
+      "area": "Pinjaman, aset dan penyusutan",
+      "phase": "F4",
+      "title": "Pinjaman pribadi dan angsuran",
+      "webStatus": "partial",
+      "gnucashFlow": "Catat disbursement, receipt principal/interest, sisa saldo dan reconcile",
+      "currentGap": "Bisa melalui split asset/liability; belum calculator/report khusus",
+      "references": [
+        "guide:ch08s06.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/transactions.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "LOAN-04",
+      "area": "Pinjaman, aset dan penyusutan",
+      "phase": "F4",
+      "title": "Aset dan prepaid expenses",
+      "webStatus": "partial",
+      "gnucashFlow": "Catat pembelian aset/advance/prepaid dan amortisasi expense melalui split terjadwal",
+      "currentGap": "Jurnal dan fixed schedule tersedia; belum seluruh contoh/opsi reports diuji",
+      "references": [
+        "guide:ch15s02.html",
+        "guide:ch15s03.html",
+        "guide:ch15s04.html",
+        "guide:ch15s05.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/transactions.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "LOAN-05",
+      "area": "Pinjaman, aset dan penyusutan",
+      "phase": "F4",
+      "title": "Penjualan aset/gain-loss",
+      "webStatus": "partial",
+      "gnucashFlow": "Balik biaya/akumulasi, terima proceeds dan catat gain/loss pada satu/sejumlah jurnal",
+      "currentGap": "Split manual mendukung; belum template/tutorial dan report khusus",
+      "references": [
+        "guide:ch08s08.html",
+        "guide:ch11s04.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/transactions.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "LOAN-06",
+      "area": "Pinjaman, aset dan penyusutan",
+      "phase": "F4",
+      "title": "Depresiasi manual",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih perhitungan linear/geometric/sum-of-digits eksternal, catat biaya ke kontra-aset tiap periode",
+      "currentGap": "Bisa dengan jurnal manual; jangan mengklaim GnuCash memiliki asset-tax engine otomatis",
+      "references": [
+        "guide:ch16s02.html",
+        "guide:ch16s03.html",
+        "guide:ch16s04.html"
+      ],
+      "codeEvidence": [
+        "backend/services/finance/transactions.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "PREF-01",
+      "area": "Preferensi dan perilaku tampilan",
+      "phase": "F3",
+      "title": "Preferensi pengguna vs buku",
+      "webStatus": "missing",
+      "gnucashFlow": "Ubah tampilan/keyboard per user; book properties berlaku ke seluruh buku",
+      "currentGap": "Pengaturan role/periode web belum terpisah dari preferences akuntansi",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_lib/finance.ts"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "PREF-02",
+      "area": "Preferensi dan perilaku tampilan",
+      "phase": "F3",
+      "title": "Periode fiskal dan tanggal relatif",
+      "webStatus": "partial",
+      "gnucashFlow": "Pilih awal/akhir fiskal; report this/previous quarter/year mengikutinya",
+      "currentGap": "Preset bulan dan tanggal manual ada; fiscal period belum lengkap",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_lib/finance.ts"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "PREF-03",
+      "area": "Preferensi dan perilaku tampilan",
+      "phase": "F3",
+      "title": "Formal labels dan sign reversal",
+      "webStatus": "missing",
+      "gnucashFlow": "Ganti label debit/credit vs deposit/charge dan cara menampilkan income/credit balance",
+      "currentGap": "Label dan normal balance masih statis",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_lib/finance.ts"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "PREF-04",
+      "area": "Preferensi dan perilaku tampilan",
+      "phase": "F3",
+      "title": "Format angka/tanggal/locale",
+      "webStatus": "partial",
+      "gnucashFlow": "Atur separator tanggal/angka/currency serta presisi display tanpa mengubah penyimpanan",
+      "currentGap": "i18n id/en ada; preference format lengkap belum ada",
+      "references": [
+        "manual:ch10s07.html",
+        "manual:ch10s02.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_lib/finance.ts"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "PREF-05",
+      "area": "Preferensi dan perilaku tampilan",
+      "phase": "F3",
+      "title": "Register defaults dan warna",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih style/default lines, auto-complete, future separator, tab colors, sort defaults",
+      "currentGap": "Belum ada settings register",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_lib/finance.ts"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "PREF-06",
+      "area": "Preferensi dan perilaku tampilan",
+      "phase": "F3",
+      "title": "Readonly threshold",
+      "webStatus": "partial",
+      "gnucashFlow": "Atur batas usia transaksi yang read-only dan tandai garis cutoff",
+      "currentGap": "Period lock ada; bukan threshold jumlah hari",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_lib/finance.ts"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "PREF-07",
+      "area": "Preferensi dan perilaku tampilan",
+      "phase": "F3",
+      "title": "Import/reconcile/schedule defaults",
+      "webStatus": "missing",
+      "gnucashFlow": "Atur matcher preferences, clear/future defaults, auto interest/CC payment, reminder/create",
+      "currentGap": "Belum ada per-user defaults",
+      "references": [
+        "manual:ch10s02.html",
+        "manual:ch10s03.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_lib/finance.ts"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "PREF-08",
+      "area": "Preferensi dan perilaku tampilan",
+      "phase": "F3",
+      "title": "Warning reset dan help context",
+      "webStatus": "missing",
+      "gnucashFlow": "Set warning yang dapat disembunyikan, reset, buka help sesuai layar aktif",
+      "currentGap": "Konfirmasi web ada; belum preference reset/context help",
+      "references": [
+        "manual:ch10s06.html",
+        "manual:ch02.html"
+      ],
+      "codeEvidence": [
+        "frontend/src/app/finance/_lib/finance.ts"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "TOOLS-01",
+      "area": "Tools, integrasi dan otomasi",
+      "phase": "F3",
+      "title": "Check and Repair",
+      "webStatus": "missing",
+      "gnucashFlow": "Scan orphan/imbalance/split-value/lot links, preview temuan, terapkan repair dengan audit dan rollback",
+      "currentGap": "Web punya validasi input; belum repair assistant",
+      "references": [
+        "manual:ch04s02.html",
+        "manual:ch04s03.html",
+        "manual:ch08s10.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/index.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "TOOLS-02",
+      "area": "Tools, integrasi dan otomasi",
+      "phase": "F3",
+      "title": "Close Book",
+      "webStatus": "missing",
+      "gnucashFlow": "Pilih closing date dan equity income/expense; buat closing per currency; undo lewat koreksi",
+      "currentGap": "Period lock bukan closing journal; GnuCash tidak mewajibkan penutupan tahunan",
+      "references": [
+        "manual:ch08s09.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/index.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "TOOLS-03",
+      "area": "Tools, integrasi dan otomasi",
+      "phase": "F3",
+      "title": "Online balance/transactions",
+      "webStatus": "external",
+      "gnucashFlow": "Konfigurasi koneksi bank, autentikasi, fetch lalu match ke ledger",
+      "currentGap": "Belum ada adaptor online banking, bergantung dukungan bank/protokol",
+      "references": [
+        "manual:ch08s05.html",
+        "manual:ch06s18.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/index.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "TOOLS-04",
+      "area": "Tools, integrasi dan otomasi",
+      "phase": "F3",
+      "title": "Online transfer/direct debit",
+      "webStatus": "external",
+      "gnucashFlow": "Isi order, review, otorisasi bank dan tangani status/idempotency; jangan hanya catat jurnal",
+      "currentGap": "Koneksi live membutuhkan integrasi dan otorisasi nyata; tidak akan diuji di buku produksi",
+      "references": [
+        "manual:ch08s05.html",
+        "manual:ch06s18.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/index.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "TOOLS-05",
+      "area": "Tools, integrasi dan otomasi",
+      "phase": "F3",
+      "title": "API/CLI/Python automation",
+      "webStatus": "partial",
+      "gnucashFlow": "Jalankan operasi/report terotorisasi dan idempotent; ekspor hasil otomatis",
+      "currentGap": "REST dasar ada; belum kesetaraan script/report CLI; Python desktop bersifat opsional",
+      "references": [
+        "guide:ch17.html",
+        "manual:ch11s03.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/index.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "TOOLS-06",
+      "area": "Tools, integrasi dan otomasi",
+      "phase": "F3",
+      "title": "Format cek/mapping/stylesheet eksternal",
+      "webStatus": "missing",
+      "gnucashFlow": "Impor/ekspor definisi template lalu preview sebelum dipakai",
+      "currentGap": "Belum ada format interoperability",
+      "references": [
+        "guide:apb.html",
+        "manual:ch10s04.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/index.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    },
+    {
+      "id": "TOOLS-07",
+      "area": "Tools, integrasi dan otomasi",
+      "phase": "F3",
+      "title": "Dokumentasi dan tutorial dalam app",
+      "webStatus": "partial",
+      "gnucashFlow": "Buka petunjuk kontekstual dan contoh di buku latihan tanpa menulis buku pengguna",
+      "currentGap": "Petunjuk form tersedia; belum tutorial/sandbox lengkap",
+      "references": [
+        "guide:ch01s04.html",
+        "manual:ch02.html",
+        "manual:ch03s04.html"
+      ],
+      "codeEvidence": [
+        "backend/routes/finance/index.js"
+      ],
+      "verification": "Existing code reviewed. Desktop scenario parity is pending unless explicitly recorded in the audit. Availability is not a claim of full GnuCash equivalence."
+    }
+  ]
+}

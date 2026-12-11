@@ -35,6 +35,7 @@ import {
   type PembelianItem,
 } from "./_lib/pembelian";
 import { useI18n } from "../_i18n/provider";
+import { safePageReturn } from "../_lib/return-url";
 import { fetchInvoiceRows } from "../invoice/_lib/invoice";
 import { fetchSupplierRows, type SupplierItem } from "../supplier/_lib/supplier";
 
@@ -92,8 +93,8 @@ export function PembelianPageContent({ mode = "list", itemId = "" }: PembelianPa
   const initialSortValue = String(searchParams.get("sort") || defaultPembelianSort);
   const returnListState = useMemo(() => ({ ...initialFilterQuery, sort: initialSortValue }), [initialFilterQuery, initialSortValue]);
   const returnListPath = useMemo(
-    () => buildListRouteWithPagination("/pembelian", returnPaginationQuery, returnListState),
-    [returnListState, returnPaginationQuery]
+    () => safePageReturn(searchParams.get("returnTo"), "/finance", buildListRouteWithPagination("/pembelian", returnPaginationQuery, returnListState)),
+    [searchParams, returnListState, returnPaginationQuery]
   );
   const [rows, setRows] = useState<PembelianItem[]>([]);
   const [filter, setFilter] = useState<PembelianFilter>(initialFilterQuery);
@@ -418,6 +419,10 @@ export function PembelianPageContent({ mode = "list", itemId = "" }: PembelianPa
           const updatedPembelian = await updatePembelian(selectedItem.id, form);
           await loadPembelianRows({ showLoading: false });
           setSelectedId(updatedPembelian?.id || selectedItem.id);
+          if (isFormMode && returnListPath.startsWith("/finance")) {
+            router.replace(returnListPath);
+            return;
+          }
           if (isFormMode) {
             router.replace(
               buildFormRouteWithReturnPagination(
@@ -468,7 +473,7 @@ export function PembelianPageContent({ mode = "list", itemId = "" }: PembelianPa
         setIsSaving(false);
       }
     },
-    [isFormMode, loadPembelianRows, returnListState, returnPaginationQuery, router, showToast, t]
+    [isFormMode, loadPembelianRows, returnListState, returnPaginationQuery, returnListPath, router, showToast, t]
   );
 
   const executeDeletePembelian = useCallback(

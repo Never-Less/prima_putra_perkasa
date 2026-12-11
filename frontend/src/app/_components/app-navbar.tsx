@@ -144,6 +144,7 @@ export function AppNavbar() {
             ? [{ href: "/dashboardFinance", label: t("nav.financeDashboard"), icon: Landmark }]
             : []),
           { href: "/kasBank", label: t("nav.cashLedger"), icon: WalletCards },
+          { href: "/finance", label: t("finance.title"), icon: Landmark },
           { href: "/tagihanBelumDibayar", label: t("nav.piutangCustomer"), icon: CircleDollarSign },
           { href: "/hutangSupplier", label: t("nav.hutangSupplier"), icon: ReceiptText },
         ],
