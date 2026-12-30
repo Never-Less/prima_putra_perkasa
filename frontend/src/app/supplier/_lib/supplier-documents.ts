@@ -9,7 +9,7 @@ export function isSupplierDocumentUrl(url: string) {
 export const maxSupplierFiles = 5;
 export const maxSupplierFileSize = 5 * 1024 * 1024;
 
-export function supplierRequestBody(payload: unknown, files: File[] = []) {
+export function supplierRequestBody<T>(payload: T, files: File[] = []) {
   if (!files.length) return payload;
   const body = new FormData();
   body.append("payload", JSON.stringify(payload));

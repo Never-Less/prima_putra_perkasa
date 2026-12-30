@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../../_components/api-loading-state";
 import { ExportCurrencyValue } from "../../_components/export-currency-value";
 import { useI18n } from "../../_i18n/provider";
-import { ApiRequestError, requestApi } from "../../_lib/api-client";
+import { dataProvider } from "../../_lib/admin-data";
+import { ApiRequestError } from "../../_lib/api-client";
 import { fetchCustomerRows } from "../../customer/_lib/customer";
 import {
   formatTanggal,
@@ -102,7 +103,7 @@ export default function OutstandingExportPage() {
 
       try {
         const [response, customers] = await Promise.all([
-          requestApi<OutstandingResponse>(
+          dataProvider.request<OutstandingResponse>(
             isAllCustomers
               ? "/api/invoices/outstanding"
               : `/api/invoices/outstanding?customerId=${encodeURIComponent(customerId)}`

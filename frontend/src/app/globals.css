@@ -456,20 +456,7 @@ body {
   margin: 0 !important;
   border-bottom: 1px solid var(--line);
   background: var(--surface-soft);
-  padding: 1rem;
-}
-
-.ppp-list-view > form .ppp-filter-title {
-  margin-bottom: 0.75rem !important;
-  color: var(--muted) !important;
-  font-size: 0.75rem !important;
-  font-weight: 600 !important;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.ppp-list-view > form .ppp-filter-content > div {
-  gap: 0.75rem !important;
+  padding: 0.5rem 0.75rem;
 }
 
 .ppp-list-view > form label {
@@ -497,18 +484,6 @@ body {
 .ppp-list-view > form :where(input, select):focus {
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 3px var(--focus-ring) !important;
-}
-
-.ppp-list-view > form .ppp-filter-content > div:last-child {
-  margin-top: 1rem !important;
-  border-top: 1px solid var(--line);
-  padding-top: 0.75rem;
-}
-
-.ppp-list-view > form .ppp-filter-content > div:last-child button {
-  min-height: 2.25rem;
-  border-radius: 6px !important;
-  font-weight: 600 !important;
 }
 
 .ppp-list-view > div:nth-last-child(2),
@@ -651,10 +626,6 @@ body {
 }
 
 @media (max-width: 767px) {
-  .ppp-list-view > form .ppp-filter-content > div:first-child {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-
   .ppp-list-view article {
     min-width: 0;
     border-color: var(--line) !important;
@@ -674,4 +645,44 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+/* Show a fallback only when the pending action has no inline spinner. */
+@media screen {
+  body[data-api-loading]:not(:has(.ppp-spinner))::after {
+    content: "";
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 10000;
+    pointer-events: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: white url("/loading.gif") center / 1.5rem no-repeat;
+    box-shadow: 0 2px 12px #0f172a26;
+    animation: show-request 0s 250ms backwards;
+  }
+}
+
+@keyframes show-request {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+[data-app-tables] table[data-dense="true"] :is(th, td) {
+  padding-block: 0.2rem !important;
+  font-size: 0.75rem;
+}
+
+.ppp-list-view > form select[aria-label].cursor-pointer {
+  padding-left: 2rem !important;
+  margin-top: 0 !important;
+}
+
+table[data-wrap="true"] :is(td, th, .truncate, [class*="line-clamp"]) {
+  white-space: pre-line !important;
+  overflow-wrap: anywhere;
+  overflow: visible !important;
+  -webkit-line-clamp: unset !important;
 }

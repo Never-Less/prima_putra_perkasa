@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { ManagedTable } from "../../_components/managed-table";
+import { useViewPreference } from "../../_hooks/use-view-preference";
 import {
   ColumnSettingsMenu,
-  HiddenColumnStyles,
   ListSortControl,
   SortableHeader,
 } from "../../_components/list-view-header";
@@ -12,7 +13,8 @@ import { DebouncedFilterInput } from "../../_components/debounced-filter-input";
 import { type ServerPaginationMeta } from "../../_lib/pagination";
 import { useI18n } from "../../_i18n/provider";
 import { useFilterDraft } from "../../_hooks/use-filter-draft";
-import { MobileFilterPanel } from "../../_components/mobile-filter-panel";
+import { useColumnFormats, useDocumentColumns } from "../../_components/document-columns";
+import { CompactFilters } from "../../_components/compact-filters";
 import { userRoleOptions, type UserFilter, type UserItem } from "../_lib/user";
 
 type UserTableFilterProps = {
@@ -47,7 +49,7 @@ export function UserTableFilter({
   onPageSizeChange,
 }: UserTableFilterProps) {
   const { t } = useI18n();
-  const { draftFilter, updateDraftFilter, applyDraftFilter, resetDraftFilter } =
+  const { draftFilter, updateDraftFilter, removeDraftFilter, applyDraftFilter, resetDraftFilter } =
     useFilterDraft(filter, onFilterChange, onResetFilter);
   const filterPlaceholder = (fieldKey: string) => t(fieldKey);
   const getRoleLabel = (role: "admin" | "staff") =>
@@ -55,7 +57,7 @@ export function UserTableFilter({
   const roleLabelMap = new Map(
     userRoleOptions.map((role) => [role, getRoleLabel(role)])
   );
-  const columns = useMemo(
+  const baseColumns = useMemo(
     () => [
       { key: "action", label: t("common.action"), index: 1, locked: true },
       { key: "username", label: t("field.username"), index: 2 },
@@ -63,15 +65,16 @@ export function UserTableFilter({
     ],
     [t]
   );
-  const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
-  const hiddenColumnIndexes = columns
-    .filter((column) => hiddenColumns.includes(column.key))
-    .map((column) => column.index);
+  const [mobileTable] = useViewPreference("mobileTable", false);
+  const { date } = useColumnFormats();
+  const { columns, hiddenColumns, setHiddenColumns } = useDocumentColumns(baseColumns, rows, [
+    ["createdAt", t("view.created"), r => date(r.createdAt)],
+    ["updatedAt", t("view.updated"), r => date(r.updatedAt)],
+  ]);
   const isColumnVisible = (key: string) => !hiddenColumns.includes(key);
 
   return (
     <section className="ppp-list-view ppp-user-list space-y-4 rounded-xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-      <HiddenColumnStyles scopeClassName="ppp-user-list" hiddenColumnIndexes={hiddenColumnIndexes} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{t("user.table.title")}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -85,46 +88,36 @@ export function UserTableFilter({
       </div>
 
       <form onSubmit={applyDraftFilter}>
-        <MobileFilterPanel label={t("common.filterByField")} labelClassName="text-slate-500 dark:text-slate-400">
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.username")}
-            <DebouncedFilterInput
-              value={draftFilter.username}
-              onValueChange={(value) => updateDraftFilter("username", value)}
-              placeholder={filterPlaceholder("field.username")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.role")}
-            <select
-              value={draftFilter.role}
-              onChange={(event) => updateDraftFilter("role", event.target.value as UserFilter["role"])}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <option value="">{t("common.all")}</option>
-              {userRoleOptions.map((role) => (
-                <option key={role} value={role}>
-                  {roleLabelMap.get(role) || role}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={resetDraftFilter} className="border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-            {t("common.resetFilter")}
-          </button>
-          <button type="submit" className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 dark:bg-sky-500 dark:text-slate-950">
-            {t("common.applyFilter")}
-          </button>
-        </div>
-        </MobileFilterPanel>
+        <CompactFilters applied={filter} draft={draftFilter} onReset={resetDraftFilter}
+          onRemove={removeDraftFilter}
+          fields={[
+            { key: "username", label: t("field.username"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.username}
+                onValueChange={(value) => updateDraftFilter("username", value)}
+                placeholder={filterPlaceholder("field.username")}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "role", label: t("field.role"), input: (
+              <select
+                value={draftFilter.role}
+                onChange={(event) => updateDraftFilter("role", event.target.value as UserFilter["role"])}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              >
+                <option value="">{t("common.all")}</option>
+                {userRoleOptions.map((role) => (
+                  <option key={role} value={role}>
+                    {roleLabelMap.get(role) || role}
+                  </option>
+                ))}
+              </select>
+            ) },
+          ]}
+        />
       </form>
 
-      <div className="space-y-3 md:hidden">
+      <div className={mobileTable ? "hidden" : "space-y-3 md:hidden"}>
         {rows.length === 0 ? (
           <div className="rounded-xl border border-sky-200 bg-white px-4 py-5 text-center text-sm text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
             {t("common.noData")}
@@ -181,10 +174,10 @@ export function UserTableFilter({
         )}
       </div>
 
-      <div className="hidden md:block">
+      <div className={mobileTable ? "block" : "hidden md:block"}>
         <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] table-fixed text-sm">
+            <ManagedTable columns={columns} rows={rows} hidden={hiddenColumns} className="w-full min-w-[720px] table-fixed text-sm">
               <colgroup>
                 <col style={{ width: "140px" }} />
                 <col style={{ width: "240px" }} />
@@ -238,7 +231,7 @@ export function UserTableFilter({
                   })
                 )}
               </tbody>
-            </table>
+            </ManagedTable>
           </div>
         </div>
       </div>

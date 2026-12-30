@@ -1,9 +1,10 @@
 "use client";
 
+import { LoadingLabel } from "../../_components/api-loading-state";
 import { useId, useRef, useState } from "react";
 import { Download, FileText, UploadCloud, X } from "lucide-react";
 import { useI18n } from "../../_i18n/provider";
-import { requestApiBlob } from "../../_lib/api-client";
+import { dataProvider } from "../../_lib/admin-data";
 import { maxSupplierFiles, maxSupplierFileSize, type SupplierDocument } from "../_lib/supplier-documents";
 
 const fileSize = (size: number) => size < 1024 * 1024 ? `${Math.max(1, Math.round(size / 1024))} KB` : `${(size / (1024 * 1024)).toFixed(2)} MB`;
@@ -46,7 +47,7 @@ export function SupplierDocumentList({ supplierId, documents }: { supplierId: st
   async function download(document: SupplierDocument) {
     setBusy(document.id); setError(false);
     try {
-      const blob = await requestApiBlob(`/api/suppliers/${encodeURIComponent(supplierId)}/documents/${encodeURIComponent(document.id)}`);
+      const blob = await dataProvider.download(`/api/suppliers/${encodeURIComponent(supplierId)}/documents/${encodeURIComponent(document.id)}`);
       const url = URL.createObjectURL(blob);
       const link = window.document.createElement("a");
       link.href = url; link.download = document.name; window.document.body.appendChild(link); link.click(); link.remove();
@@ -55,6 +56,6 @@ export function SupplierDocumentList({ supplierId, documents }: { supplierId: st
   }
   if (!documents.length) return null;
   return <div className="space-y-2"><ul className="space-y-2">{documents.map((document) => <li key={document.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-    <FileText size={22} aria-hidden="true" className="shrink-0 text-sky-600" /><div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{document.name}</p><p className="text-xs text-slate-500">{fileSize(document.size)}</p></div><button type="button" disabled={Boolean(busy)} onClick={() => void download(document)} aria-label={t("supplierOnboarding.downloadDocument", { name: document.name })} className="flex shrink-0 items-center gap-2 rounded-lg p-2 text-sm text-sky-700 hover:bg-sky-50 disabled:opacity-50 dark:text-sky-300 dark:hover:bg-sky-950"><Download size={18} aria-hidden="true" /><span className="hidden sm:inline">{t(busy === document.id ? "common.loading" : "supplierOnboarding.download")}</span></button>
+    <FileText size={22} aria-hidden="true" className="shrink-0 text-sky-600" /><div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{document.name}</p><p className="text-xs text-slate-500">{fileSize(document.size)}</p></div><button type="button" disabled={Boolean(busy)} onClick={() => void download(document)} aria-label={t("supplierOnboarding.downloadDocument", { name: document.name })} className="flex shrink-0 items-center gap-2 rounded-lg p-2 text-sm text-sky-700 hover:bg-sky-50 disabled:opacity-50 dark:text-sky-300 dark:hover:bg-sky-950"><Download size={18} aria-hidden="true" /><span className="hidden sm:inline">{busy === document.id ? <LoadingLabel /> : t("supplierOnboarding.download")}</span></button>
   </li>)}</ul>{error ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t("supplierOnboarding.error.download")}</p> : null}</div>;
 }

@@ -1,9 +1,7 @@
 import { type SupplierOnboarding } from "./supplier-onboarding";
 import { supplierRequestBody, splitSupplierTags, type SupplierDocument } from "./supplier-documents";
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider, fetchAdminList } from "../../_lib/admin-data";
 import {
-  buildListQueryString,
-  normalizeServerPaginationMeta,
   type PaginationQueryState,
   type ServerListResult,
 } from "../../_lib/pagination";
@@ -65,18 +63,6 @@ export type SupplierFormState = {
 
 export type SupplierListQuery = SupplierFilter & PaginationQueryState & { sort?: string };
 
-type SupplierListResponse = {
-  suppliers?: unknown[];
-  pagination?: unknown;
-  summary?: {
-    totalRows?: unknown;
-  };
-};
-
-type SupplierResponse = {
-  supplier?: unknown;
-};
-
 export const defaultSupplierFilter: SupplierFilter = {
   namaSupplier: "",
   hutang: "",
@@ -111,7 +97,7 @@ function toNullableNumber(value: unknown) {
   return toNumber(value);
 }
 
-function toSupplierItem(value: unknown): SupplierItem | null {
+export function toSupplierItem(value: unknown): SupplierItem | null {
   if (!value || typeof value !== "object") {
     return null;
   }
@@ -165,47 +151,14 @@ function toNormalizedSupplierPayload(form: SupplierFormState) {
 }
 
 export async function fetchSupplierRows() {
-  const response = await requestApi<SupplierListResponse>("/api/suppliers");
-
-  if (!response || !Array.isArray(response.suppliers)) {
-    return [];
-  }
-
-  return response.suppliers
-    .map(toSupplierItem)
-    .filter((row): row is SupplierItem => Boolean(row));
+  const { data } = await dataProvider.getList("suppliers", {});
+  return data.map(toSupplierItem).filter((item): item is SupplierItem => Boolean(item));
 }
 
 export async function fetchSupplierList(
-  query: SupplierListQuery
+  query: SupplierListQuery, signal?: AbortSignal
 ): Promise<ServerListResult<SupplierItem>> {
-  const requestPath = `/api/suppliers${buildListQueryString({
-    onboardingStatus: query.onboardingStatus,
-    sort: query.sort,
-    namaSupplier: query.namaSupplier,
-    hutang: query.hutang,
-    lamaHutangMin: query.lamaHutangMin,
-    lamaHutangMax: query.lamaHutangMax,
-    page: query.page,
-    limit: query.limit,
-  })}`;
-  const response = await requestApi<SupplierListResponse>(requestPath, { cache: "no-store" });
-  const items = Array.isArray(response?.suppliers)
-    ? response.suppliers
-        .map(toSupplierItem)
-        .filter((row): row is SupplierItem => Boolean(row))
-    : [];
-  const pagination = normalizeServerPaginationMeta(response?.pagination, {
-    page: query.page,
-    limit: query.limit,
-  });
-  const totalRows = Number(response?.summary?.totalRows);
-
-  return {
-    items,
-    pagination,
-    totalRows: Number.isFinite(totalRows) && totalRows >= 0 ? totalRows : pagination.totalItems,
-  };
+  return fetchAdminList("suppliers", query, toSupplierItem, signal);
 }
 
 export async function fetchSupplierById(id: string) {
@@ -215,37 +168,28 @@ export async function fetchSupplierById(id: string) {
     return null;
   }
 
-  const response = await requestApi<SupplierResponse>(`/api/suppliers/${supplierId}`, { cache: "no-store" });
-  return toSupplierItem(response?.supplier);
+  const { data } = await dataProvider.getOne("suppliers", { id: supplierId });
+  return toSupplierItem(data);
 }
 
 export async function createSupplier(form: SupplierFormState) {
   const payload = toNormalizedSupplierPayload(form);
-  const response = await requestApi<SupplierResponse>("/api/suppliers", {
-    method: "POST",
-    body: supplierRequestBody(payload, form.documentFiles),
-    invalidateCachePaths: "/api/suppliers",
+  const { data } = await dataProvider.create("suppliers", {
+    data: supplierRequestBody(payload, form.documentFiles),
   });
-
-  return toSupplierItem(response?.supplier);
+  return toSupplierItem(data);
 }
 
 export async function updateSupplier(id: string, form: SupplierFormState) {
   const payload = toNormalizedSupplierPayload(form);
-  const response = await requestApi<SupplierResponse>(`/api/suppliers/${id}`, {
-    method: "PUT",
-    body: supplierRequestBody(payload, form.documentFiles),
-    invalidateCachePaths: "/api/suppliers",
+  const { data } = await dataProvider.update("suppliers", {
+    id, previousData: { id }, data: supplierRequestBody(payload, form.documentFiles),
   });
-
-  return toSupplierItem(response?.supplier);
+  return toSupplierItem(data);
 }
 
 export async function deleteSupplier(id: string) {
-  await requestApi(`/api/suppliers/${id}`, {
-    method: "DELETE",
-    invalidateCachePaths: "/api/suppliers",
-  });
+  await dataProvider.delete("suppliers", { id });
 }
 
 export function toSupplierFormState(item: SupplierItem): SupplierFormState {

@@ -1,266 +1,78 @@
 const express = require("express");
-
 const { Customer } = require("../../models/Customer");
 const { Invoice } = require("../../models/Invoice");
 const { PurchaseOrder } = require("../../models/PurchaseOrder");
 const { SuratJalan } = require("../../models/SuratJalan");
 const { sanitizePurchaseOrder } = require("./sanitize-purchase-order");
-const {
-  buildSalesOrderWorkflow,
-  indexSalesOrderRelations,
-} = require("../../utils/sales-order-workflow");
-const {
-  buildPaginationMeta,
-  buildSearchRegex,
-  parsePositiveInt,
-} = require("../../utils/list-pagination");
+const { buildSalesOrderWorkflow, indexSalesOrderRelations } = require("../../utils/sales-order-workflow");
+const { buildPaginationMeta, buildSearchRegex, parsePositiveInt } = require("../../utils/list-pagination");
+const { orderCriteria, validFilters, workflowFilter } = require("./list-filters");
 
 const router = express.Router();
 
+async function loadWorkflows(orders) {
+  const numbers = orders.map(row => row.noPo).filter(Boolean);
+  const invoiceIds = orders.map(row => row.noInvoice).filter(Boolean);
+  const [deliveries, invoices] = orders.length ? await Promise.all([
+    SuratJalan.find({ noPo: { $in: numbers } }, "noPo noSuratJalan barang updatedAt tanggal").lean(),
+    Invoice.find({ $or: [
+      { noPoList: { $in: numbers } }, { noPo: { $in: numbers } },
+      { "barang.sources.noPo": { $in: numbers } }, { "barang.noPoManual": { $in: numbers } },
+      { _id: { $in: invoiceIds } },
+    ] }, "noPo noPoList noInvoice tanggal noSuratJalan barang subtotal grandTotal ppnAmount isPaid updatedAt").lean(),
+  ]) : [[], []];
+  const relations = indexSalesOrderRelations(deliveries, invoices);
+  const byId = new Map(invoices.map(row => [String(row._id), row]));
+  return order => {
+    const key = String(order.noPo || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const workflow = buildSalesOrderWorkflow(order, relations.suratJalanByNoPo.get(key) || [],
+      relations.invoiceByNoPo.get(key) || [], { includeItems: true });
+    const legacy = byId.get(String(order.noInvoice));
+    return { workflow, legacy: { noInvoice: legacy?.noInvoice, tanggal: order.tanggalInvoice, isPaid: legacy?.isPaid } };
+  };
+}
+
 router.get("/", async (req, res) => {
   try {
-    const query = {};
-    const noPoRegex = buildSearchRegex(req.query.noPo);
-    const namaCustomerRegex = buildSearchRegex(req.query.namaCustomer);
-    const namaBarangRegex = buildSearchRegex(req.query.namaBarang);
-    const noInvoiceRegex = buildSearchRegex(req.query.noInvoice);
-    const workflowStatus = String(req.query.workflowStatus || "").trim();
-    const hasPagination =
-      req.query.page !== undefined || req.query.limit !== undefined;
-    const requestedPage = parsePositiveInt(req.query.page, 1);
-    const requestedLimit = parsePositiveInt(req.query.limit, 10);
-
-    if (noPoRegex) {
-      query.noPo = noPoRegex;
+    const params = req.query;
+    if (!validFilters(params)) return res.status(400).json({ message: "Invalid sales order filter" });
+    const query = orderCriteria(params);
+    const customer = buildSearchRegex(params.namaCustomer);
+    if (customer) {
+      const customers = await Customer.find({ nama: customer }, "_id").lean();
+      query.namaCustomer = { $in: customers.map(row => row._id) };
     }
-
-    if (workflowStatus === "withoutSuratJalan") {
-      const noPoWithSuratJalan = await SuratJalan.distinct("noPo", {
-        noPo: { $exists: true, $ne: "" },
+    const match = workflowFilter(params);
+    const paged = params.page !== undefined || params.limit !== undefined;
+    const page = parsePositiveInt(params.page, 1);
+    const limit = parsePositiveInt(params.limit, 10);
+    const paging = total => buildPaginationMeta(total, paged ? page : 1, paged ? limit : Math.max(total, 1));
+    const sort = { createdAt: -1, _id: -1 };
+    const findOrders = () => PurchaseOrder.find(query, "-revisionHistory.snapshot").sort(sort);
+    let pagination;
+    let orders;
+    let resolve;
+    if (match) {
+      // Match computed states before pagination, using the same workflow as the displayed badge.
+      const candidates = await findOrders().lean();
+      resolve = await loadWorkflows(candidates);
+      const matches = candidates.filter(order => {
+        const { workflow, legacy } = resolve(order);
+        return match(workflow, legacy);
       });
-      const noPoCondition = { $nin: noPoWithSuratJalan };
-
-      if (query.noPo) {
-        query.$and = [{ noPo: query.noPo }, { noPo: noPoCondition }];
-        delete query.noPo;
-      } else {
-        query.noPo = noPoCondition;
-      }
-    } else if (workflowStatus === "readyForInvoice") {
-      const [invoicedSuratJalanNumbers, deliveryNotes] = await Promise.all([
-        Invoice.distinct("noSuratJalan"),
-        SuratJalan.find(
-          {},
-          "noPo noSuratJalan"
-        ).lean(),
-      ]);
-      const invoicedNumberSet = new Set(
-        invoicedSuratJalanNumbers
-          .map((value) => String(value || "").trim().toLowerCase())
-          .filter(Boolean)
-      );
-      const readyNoPo = Array.from(
-        new Set(
-          deliveryNotes
-            .filter(
-              (item) =>
-                !invoicedNumberSet.has(
-                  String(item?.noSuratJalan || "").trim().toLowerCase()
-                )
-            )
-            .map((item) => String(item?.noPo || "").trim())
-            .filter(Boolean)
-        )
-      );
-      const noPoCondition = { $in: readyNoPo };
-
-      if (query.noPo) {
-        query.$and = [{ noPo: query.noPo }, { noPo: noPoCondition }];
-        delete query.noPo;
-      } else {
-        query.noPo = noPoCondition;
-      }
+      pagination = paging(matches.length);
+      const start = (pagination.page - 1) * pagination.limit;
+      orders = matches.slice(start, start + pagination.limit);
+    } else {
+      pagination = paging(await PurchaseOrder.countDocuments(query));
+      const cursor = findOrders();
+      if (paged) cursor.skip((pagination.page - 1) * pagination.limit).limit(pagination.limit);
+      orders = await cursor.lean();
+      resolve = await loadWorkflows(orders);
     }
-
-    if (namaBarangRegex) {
-      query.$and = [
-        ...(query.$and || []),
-        {
-          $or: [
-            { "barang.namaBarang": namaBarangRegex },
-            { "barang.spesifikasi": namaBarangRegex },
-          ],
-        },
-      ];
-    }
-
-    if (req.query.tanggalPoDari || req.query.tanggalPoSampai) {
-      query.tanggalPo = {};
-
-      if (req.query.tanggalPoDari) {
-        const fromDate = new Date(req.query.tanggalPoDari);
-        if (!Number.isNaN(fromDate.getTime())) {
-          query.tanggalPo.$gte = fromDate;
-        }
-      }
-
-      if (req.query.tanggalPoSampai) {
-        const toDate = new Date(req.query.tanggalPoSampai);
-        if (!Number.isNaN(toDate.getTime())) {
-          toDate.setHours(23, 59, 59, 999);
-          query.tanggalPo.$lte = toDate;
-        }
-      }
-
-      if (Object.keys(query.tanggalPo).length === 0) {
-        delete query.tanggalPo;
-      }
-    }
-
-    const tanggalInvoiceDari = req.query.tanggalInvoiceDari;
-    const tanggalInvoiceSampai = req.query.tanggalInvoiceSampai;
-
-    if (tanggalInvoiceDari || tanggalInvoiceSampai) {
-      query.tanggalInvoice = {};
-
-      if (tanggalInvoiceDari) {
-        const fromDate = new Date(tanggalInvoiceDari);
-        if (!Number.isNaN(fromDate.getTime())) {
-          query.tanggalInvoice.$gte = fromDate;
-        }
-      }
-
-      if (tanggalInvoiceSampai) {
-        const toDate = new Date(tanggalInvoiceSampai);
-        if (!Number.isNaN(toDate.getTime())) {
-          toDate.setHours(23, 59, 59, 999);
-          query.tanggalInvoice.$lte = toDate;
-        }
-      }
-
-      if (Object.keys(query.tanggalInvoice).length === 0) {
-        delete query.tanggalInvoice;
-      }
-    }
-
-    if (req.query.nominalPoMin || req.query.nominalPoMax) {
-      query.nominalPo = {};
-
-      if (req.query.nominalPoMin !== undefined) {
-        const minValue = Number(req.query.nominalPoMin);
-        if (Number.isFinite(minValue)) {
-          query.nominalPo.$gte = minValue;
-        }
-      }
-
-      if (req.query.nominalPoMax !== undefined) {
-        const maxValue = Number(req.query.nominalPoMax);
-        if (Number.isFinite(maxValue)) {
-          query.nominalPo.$lte = maxValue;
-        }
-      }
-
-      if (Object.keys(query.nominalPo).length === 0) {
-        delete query.nominalPo;
-      }
-    }
-
-    if (namaCustomerRegex) {
-      const customers = await Customer.find({ nama: namaCustomerRegex }, "_id").lean();
-      const customerIds = customers.map((customer) => customer._id);
-
-      if (customerIds.length === 0) {
-        const pagination = buildPaginationMeta(
-          0,
-          hasPagination ? requestedPage : 1,
-          hasPagination ? requestedLimit : 1
-        );
-
-        return res.json({
-          purchaseOrders: [],
-          pagination,
-          summary: {
-            totalRows: 0,
-          },
-        });
-      }
-
-      query.namaCustomer = {
-        $in: customerIds,
-      };
-    }
-
-    if (noInvoiceRegex) {
-      const invoices = await Invoice.find({ noInvoice: noInvoiceRegex }, "_id").lean();
-      const invoiceIds = invoices.map((invoice) => invoice._id);
-
-      if (invoiceIds.length === 0) {
-        const pagination = buildPaginationMeta(
-          0,
-          hasPagination ? requestedPage : 1,
-          hasPagination ? requestedLimit : 1
-        );
-
-        return res.json({
-          purchaseOrders: [],
-          pagination,
-          summary: {
-            totalRows: 0,
-          },
-        });
-      }
-
-      query.noInvoice = {
-        $in: invoiceIds,
-      };
-    }
-
-    const totalRows = await PurchaseOrder.countDocuments(query);
-    const pagination = buildPaginationMeta(
-      totalRows,
-      hasPagination ? requestedPage : 1,
-      hasPagination ? requestedLimit : Math.max(totalRows, 1)
-    );
-
-    let purchaseOrderQuery = PurchaseOrder.find(query).sort({ createdAt: -1 });
-
-    if (hasPagination) {
-      purchaseOrderQuery = purchaseOrderQuery
-        .skip((pagination.page - 1) * pagination.limit)
-        .limit(pagination.limit);
-    }
-
-    const purchaseOrders = await purchaseOrderQuery.lean();
-    const noPoList = purchaseOrders.map((row) => row.noPo).filter(Boolean);
-    const [suratJalanList, invoiceList] = noPoList.length > 0
-      ? await Promise.all([
-          SuratJalan.find({ noPo: { $in: noPoList } }).lean(),
-          Invoice.find({
-            $or: [
-              { noPoList: { $in: noPoList } },
-              { noPo: { $in: noPoList } },
-              { "barang.sources.noPo": { $in: noPoList } },
-              { "barang.noPoManual": { $in: noPoList } },
-            ],
-          }).lean(),
-        ])
-      : [[], []];
-    const relations = indexSalesOrderRelations(suratJalanList, invoiceList);
-
     return res.json({
-      purchaseOrders: purchaseOrders.map((purchaseOrder) => {
-        const key = String(purchaseOrder.noPo || "").trim().toLowerCase();
-        const workflow = buildSalesOrderWorkflow(
-          purchaseOrder,
-          relations.suratJalanByNoPo.get(key) || [],
-          relations.invoiceByNoPo.get(key) || []
-        );
-        return sanitizePurchaseOrder(purchaseOrder, workflow);
-      }),
-      pagination,
-      summary: {
-        totalRows,
-      },
+      purchaseOrders: orders.map(order => sanitizePurchaseOrder(order, resolve(order).workflow)),
+      pagination, summary: { totalRows: pagination.totalItems },
     });
   } catch (_error) {
     return res.status(500).json({ message: "failed to get purchase orders" });

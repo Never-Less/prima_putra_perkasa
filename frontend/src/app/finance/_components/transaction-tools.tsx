@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ConfirmationModal } from "../../_components/confirmation-modal";
 import { AppDateInput } from "../../_components/app-date-input";
 import { useI18n } from "../../_i18n/provider";
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider } from "../../_lib/admin-data";
 import { decimal, jakartaToday, money, units, type Account, type Journal } from "../_lib/finance";
 import { useFinanceConfirmation } from "./finance-confirmation";
 import type { SaveFinance } from "./payment-detail";
@@ -17,13 +17,13 @@ export function TransactionTools({ journal, accounts, canWrite, canAdmin, busy, 
   const [key] = useState(() => crypto.randomUUID());
   useEffect(() => {
     let active = true;
-    requestApi<{ events: Event[] }>(`/api/finance/transactions/${journal._id}/history`, { cache: "no-store" }).then((data) => { if (active) setEvents(data.events); }).catch(() => { if (active) setFailed(true); });
+    dataProvider.request<{ events: Event[] }>(`/api/finance/transactions/${journal._id}/history`, { cache: "no-store" }).then((data) => { if (active) setEvents(data.events); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [journal._id, journal.revision]);
   useEffect(() => {
     if (tool !== "assign") return;
     let active = true;
-    requestApi<{ parties: { id: string; label: string }[] }>(`/api/finance/party-options?kind=${kind}`, { cache: "no-store" }).then((data) => { if (active) setParties(data.parties); }).catch(() => { if (active) setFailed(true); });
+    dataProvider.request<{ parties: { id: string; label: string }[] }>(`/api/finance/party-options?kind=${kind}`, { cache: "no-store" }).then((data) => { if (active) setParties(data.parties); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [kind, tool]);
   const bank = journal.lines.filter((line) => ["bank", "cash"].includes(accounts.find((account) => account._id === line.accountId)?.accountType || ""));

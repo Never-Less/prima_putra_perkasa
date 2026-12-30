@@ -1,7 +1,5 @@
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider, fetchAdminList } from "../../_lib/admin-data";
 import {
-  buildListQueryString,
-  normalizeServerPaginationMeta,
   type PaginationQueryState,
   type ServerListResult,
 } from "../../_lib/pagination";
@@ -28,18 +26,6 @@ export type UserFormState = {
 };
 
 export type UserListQuery = UserFilter & PaginationQueryState;
-
-type UserListResponse = {
-  users?: unknown[];
-  pagination?: unknown;
-  summary?: {
-    totalRows?: unknown;
-  };
-};
-
-type UserResponse = {
-  user?: unknown;
-};
 
 export const userRoleOptions: UserRole[] = ["admin", "staff"];
 
@@ -97,28 +83,8 @@ function toNormalizedUserPayload(form: UserFormState) {
   };
 }
 
-export async function fetchUserList(query: UserListQuery): Promise<ServerListResult<UserItem>> {
-  const requestPath = `/api/users${buildListQueryString({
-    username: query.username,
-    role: query.role,
-    page: query.page,
-    limit: query.limit,
-  })}`;
-  const response = await requestApi<UserListResponse>(requestPath);
-  const items = Array.isArray(response?.users)
-    ? response.users.map(toUserItem).filter((item): item is UserItem => Boolean(item))
-    : [];
-  const pagination = normalizeServerPaginationMeta(response?.pagination, {
-    page: query.page,
-    limit: query.limit,
-  });
-  const totalRows = Number(response?.summary?.totalRows);
-
-  return {
-    items,
-    pagination,
-    totalRows: Number.isFinite(totalRows) && totalRows >= 0 ? totalRows : pagination.totalItems,
-  };
+export async function fetchUserList(query: UserListQuery, signal?: AbortSignal): Promise<ServerListResult<UserItem>> {
+  return fetchAdminList("users", query, toUserItem, signal);
 }
 
 export async function fetchUserById(id: string) {
@@ -128,35 +94,26 @@ export async function fetchUserById(id: string) {
     return null;
   }
 
-  const response = await requestApi<UserResponse>(`/api/users/${userId}`);
-  return toUserItem(response?.user);
+  const { data } = await dataProvider.getOne("users", { id: userId });
+  return toUserItem(data);
 }
 
 export async function createUser(form: UserFormState) {
-  const response = await requestApi<UserResponse>("/api/users", {
-    method: "POST",
-    body: toNormalizedUserPayload(form),
-    invalidateCachePaths: "/api/users",
+  const { data } = await dataProvider.create("users", {
+    data: toNormalizedUserPayload(form),
   });
-
-  return toUserItem(response?.user);
+  return toUserItem(data);
 }
 
 export async function updateUser(id: string, form: UserFormState) {
-  const response = await requestApi<UserResponse>(`/api/users/${id}`, {
-    method: "PUT",
-    body: toNormalizedUserPayload(form),
-    invalidateCachePaths: "/api/users",
+  const { data } = await dataProvider.update("users", {
+    id, previousData: { id }, data: toNormalizedUserPayload(form),
   });
-
-  return toUserItem(response?.user);
+  return toUserItem(data);
 }
 
 export async function deleteUser(id: string) {
-  await requestApi(`/api/users/${id}`, {
-    method: "DELETE",
-    invalidateCachePaths: "/api/users",
-  });
+  await dataProvider.delete("users", { id });
 }
 
 export function toUserFormState(item: UserItem): UserFormState {

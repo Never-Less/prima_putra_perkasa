@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { ManagedTable } from "../../_components/managed-table";
+import { useViewPreference } from "../../_hooks/use-view-preference";
 import {
   ColumnSettingsMenu,
-  HiddenColumnStyles,
   ListSortControl,
   SortableHeader,
 } from "../../_components/list-view-header";
@@ -14,7 +15,8 @@ import { type SupplierFilter, type SupplierItem } from "../_lib/supplier";
 import { useI18n } from "../../_i18n/provider";
 import { onboardingStatuses } from "../_lib/supplier-onboarding";
 import { useFilterDraft } from "../../_hooks/use-filter-draft";
-import { MobileFilterPanel } from "../../_components/mobile-filter-panel";
+import { lines, useColumnFormats, useDocumentColumns } from "../../_components/document-columns";
+import { CompactFilters } from "../../_components/compact-filters";
 
 type SupplierTableFilterProps = {
   rows: SupplierItem[];
@@ -50,10 +52,10 @@ export function SupplierTableFilter({
   onPageSizeChange,
 }: SupplierTableFilterProps) {
   const { t } = useI18n();
-  const { draftFilter, updateDraftFilter, applyDraftFilter, resetDraftFilter } =
+  const { draftFilter, updateDraftFilter, removeDraftFilter, applyDraftFilter, resetDraftFilter } =
     useFilterDraft(filter, onFilterChange, onResetFilter);
   const filterPlaceholder = (fieldKey: string) => t(fieldKey);
-  const columns = useMemo(
+  const baseColumns = useMemo(
     () => [
       { key: "action", label: t("common.action"), index: 1, locked: true },
       { key: "namaSupplier", label: t("field.namaSupplier"), index: 2 },
@@ -64,15 +66,30 @@ export function SupplierTableFilter({
     ],
     [t]
   );
-  const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
-  const hiddenColumnIndexes = columns
-    .filter((column) => hiddenColumns.includes(column.key))
-    .map((column) => column.index);
+  const [mobileTable] = useViewPreference("mobileTable", false);
+  const { date, yesNo } = useColumnFormats();
+  const { columns, hiddenColumns, setHiddenColumns } = useDocumentColumns(baseColumns, rows, [
+    ["legal", t("view.legal"), r => r.legalCompanyName],
+    ["type", t("view.type"), r => r.supplierTypeOther || r.supplierType],
+    ["alamat", t("field.alamat"), r => r.alamat],
+    ["npwp", t("field.npwp"), r => r.npwp],
+    ["pic", t("view.pic"), r => r.picName],
+    ["phone", t("view.phone"), r => r.phone],
+    ["whatsapp", t("view.whatsapp"), r => r.whatsapp],
+    ["email", t("view.email"), r => r.email],
+    ["categories", t("view.category"), r => lines(r.productCategories)],
+    ["brands", t("view.brands"), r => lines(r.productBrands)],
+    ["notes", t("field.note"), r => r.notes],
+    ["documents", t("view.documents"), r => lines(r.documents.map(d => d.name))],
+    ["links", t("view.links"), r => lines(r.documentLinks.map(d => d.label + " · " + d.url))],
+    ["active", t("view.active"), r => yesNo(r.isActive)],
+    ["createdAt", t("view.created"), r => date(r.createdAt)],
+    ["updatedAt", t("view.updated"), r => date(r.updatedAt)],
+  ]);
   const isColumnVisible = (key: string) => !hiddenColumns.includes(key);
 
   return (
     <section className="ppp-list-view ppp-supplier-list space-y-4 rounded-xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-      <HiddenColumnStyles scopeClassName="ppp-supplier-list" hiddenColumnIndexes={hiddenColumnIndexes} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{t("supplier.table.title")}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -86,70 +103,58 @@ export function SupplierTableFilter({
       </div>
 
       <form onSubmit={applyDraftFilter}>
-        <MobileFilterPanel label={t("common.filterByField")} labelClassName="text-slate-500 dark:text-slate-400">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <label className="text-sm text-slate-700 dark:text-slate-200">{t("supplierOnboarding.statusLabel")}<select value={draftFilter.onboardingStatus} onChange={(event) => updateDraftFilter("onboardingStatus", event.target.value)} className="erp-field mt-1 w-full"><option value="">{t("common.all")}</option>{onboardingStatuses.map((status) => <option key={status} value={status}>{t(`supplierOnboarding.status.${status}`)}</option>)}</select></label>
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.namaSupplier")}
-            <DebouncedFilterInput
-              value={draftFilter.namaSupplier}
-              onValueChange={(value) => updateDraftFilter("namaSupplier", value)}
-              placeholder={filterPlaceholder("field.namaSupplier")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.hutang")}
-            <select
-              value={draftFilter.hutang}
-              onChange={(event) =>
-                updateDraftFilter("hutang", event.target.value as SupplierFilter["hutang"])
-              }
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <option value="">{t("common.all")}</option>
-              <option value="true">{t("common.true")}</option>
-              <option value="false">{t("common.false")}</option>
-            </select>
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.lamaHutangMin")}
-            <DebouncedFilterInput
-              type="number"
-              min={0}
-              value={draftFilter.lamaHutangMin}
-              onValueChange={(value) => updateDraftFilter("lamaHutangMin", value)}
-              placeholder={filterPlaceholder("field.lamaHutangMin")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.lamaHutangMax")}
-            <DebouncedFilterInput
-              type="number"
-              min={0}
-              value={draftFilter.lamaHutangMax}
-              onValueChange={(value) => updateDraftFilter("lamaHutangMax", value)}
-              placeholder={filterPlaceholder("field.lamaHutangMax")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-        </div>
-        <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={resetDraftFilter} className="border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-            {t("common.resetFilter")}
-          </button>
-          <button type="submit" className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 dark:bg-sky-500 dark:text-slate-950">
-            {t("common.applyFilter")}
-          </button>
-        </div>
-        </MobileFilterPanel>
+        <CompactFilters applied={filter} draft={draftFilter} onReset={resetDraftFilter}
+          onRemove={removeDraftFilter}
+          fields={[
+            { key: "onboardingStatus", label: t("supplierOnboarding.statusLabel"), input: (
+              <select value={draftFilter.onboardingStatus} onChange={(event) => updateDraftFilter("onboardingStatus", event.target.value)} className="erp-field mt-1 w-full"><option value="">{t("common.all")}</option>{onboardingStatuses.map((status) => <option key={status} value={status}>{t(`supplierOnboarding.status.${status}`)}</option>)}</select>
+            ) },
+            { key: "namaSupplier", label: t("field.namaSupplier"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.namaSupplier}
+                onValueChange={(value) => updateDraftFilter("namaSupplier", value)}
+                placeholder={filterPlaceholder("field.namaSupplier")}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "hutang", label: t("field.hutang"), input: (
+              <select
+                value={draftFilter.hutang}
+                onChange={(event) =>
+                  updateDraftFilter("hutang", event.target.value as SupplierFilter["hutang"])
+                }
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              >
+                <option value="">{t("common.all")}</option>
+                <option value="true">{t("common.true")}</option>
+                <option value="false">{t("common.false")}</option>
+              </select>
+            ) },
+            { key: "lamaHutangMin", label: t("field.lamaHutangMin"), input: (
+              <DebouncedFilterInput
+                type="number"
+                min={0}
+                value={draftFilter.lamaHutangMin}
+                onValueChange={(value) => updateDraftFilter("lamaHutangMin", value)}
+                placeholder={filterPlaceholder("field.lamaHutangMin")}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "lamaHutangMax", label: t("field.lamaHutangMax"), input: (
+              <DebouncedFilterInput
+                type="number"
+                min={0}
+                value={draftFilter.lamaHutangMax}
+                onValueChange={(value) => updateDraftFilter("lamaHutangMax", value)}
+                placeholder={filterPlaceholder("field.lamaHutangMax")}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+          ]}
+        />
       </form>
 
-      <div className="space-y-3 md:hidden">
+      <div className={mobileTable ? "hidden" : "space-y-3 md:hidden"}>
         {rows.length === 0 ? (
           <div className="rounded-xl border border-sky-200 bg-white px-4 py-5 text-center text-sm text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
             {t("common.noData")}
@@ -217,10 +222,10 @@ export function SupplierTableFilter({
         )}
       </div>
 
-      <div className="hidden md:block">
+      <div className={mobileTable ? "block" : "hidden md:block"}>
         <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] table-fixed text-sm">
+            <ManagedTable columns={columns} rows={rows} hidden={hiddenColumns} className="w-full min-w-[900px] table-fixed text-sm">
               <colgroup>
                 <col style={{ width: "120px" }} />
                 <col style={{ width: "360px" }} />
@@ -291,7 +296,7 @@ export function SupplierTableFilter({
                   })
                 )}
               </tbody>
-            </table>
+            </ManagedTable>
           </div>
         </div>
       </div>

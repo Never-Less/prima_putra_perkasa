@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { ManagedTable } from "../../_components/managed-table";
+import { useViewPreference } from "../../_hooks/use-view-preference";
 import {
   ColumnSettingsMenu,
-  HiddenColumnStyles,
   ListSortControl,
   SortableHeader,
 } from "../../_components/list-view-header";
@@ -20,7 +21,8 @@ import {
 } from "../_lib/surat-jalan";
 import { useI18n } from "../../_i18n/provider";
 import { useFilterDraft } from "../../_hooks/use-filter-draft";
-import { MobileFilterPanel } from "../../_components/mobile-filter-panel";
+import { lines, useColumnFormats, useDocumentColumns } from "../../_components/document-columns";
+import { CompactFilters } from "../../_components/compact-filters";
 
 type ColorTone = "slate" | "sky" | "emerald";
 type TableStyle = "default" | "striped" | "compact";
@@ -147,13 +149,13 @@ export function SuratJalanTableFilter({
   tableStyle = "default",
 }: SuratJalanTableFilterProps) {
   const { locale, t } = useI18n();
-  const { draftFilter, updateDraftFilter, applyDraftFilter, resetDraftFilter } =
+  const { draftFilter, updateDraftFilter, removeDraftFilter, applyDraftFilter, resetDraftFilter } =
     useFilterDraft(filter, onFilterChange, onResetFilter);
   const filterPlaceholder = (fieldKey: string) => t(fieldKey);
   const tone = toneStyles[colorTone];
   const cellPadding = tableStyle === "compact" ? "px-2 py-1.5" : "px-3 py-2";
   const tableText = tableStyle === "compact" ? "text-xs" : "text-sm";
-  const columns = useMemo(
+  const baseColumns = useMemo(
     () => [
       { key: "action", label: t(selection ? "packingList.select" : "common.action"), index: 1, locked: true },
       { key: "noPo", label: t("field.noPo"), index: 2 },
@@ -168,13 +170,21 @@ export function SuratJalanTableFilter({
     ].filter((column) => !selection || !["statusInvoice", "deliveryStatus"].includes(column.key)),
     [t, selection]
   );
-  const [hiddenColumns, setHiddenColumns] = useState<string[]>([
+  const [mobileTable] = useViewPreference("mobileTable", false);
+  const { date } = useColumnFormats();
+  const { columns, hiddenColumns, setHiddenColumns } = useDocumentColumns(baseColumns, rows, [
+    ["sequence", t("view.sequence"), r => lines(r.barang.map(b => b.urutan))],
+    ["namaBarang", t("field.namaBarang"), r => lines(r.barang.map(b => b.nama))],
+    ["spec", t("field.spesifikasi"), r => lines(r.barang.map(b => b.spesifikasi))],
+    ["qty", t("view.qty"), r => lines(r.barang.map(b => b.jumlah))],
+    ["unit", t("field.unit"), r => lines(r.barang.map(b => b.unit))],
+    ["dept", t("field.kodeDepartemen"), r => lines(r.barang.map(b => b.kodeDepartemen))],
+    ["createdAt", t("view.created"), r => date(r.createdAt)],
+    ["updatedAt", t("view.updated"), r => date(r.updatedAt)],
+  ], [
     "kodeDepartemen",
     ...(!selection ? ["barang", "kendaraan"] : []),
   ]);
-  const hiddenColumnIndexes = columns
-    .filter((column) => hiddenColumns.includes(column.key))
-    .map((column) => column.index).concat(selection ? [9, 10] : []);
   const isColumnVisible = (key: string) => !hiddenColumns.includes(key) && (!selection || !["statusInvoice", "deliveryStatus"].includes(key));
   const getInvoiceStatus = (row: SuratJalanItem) => {
 
@@ -192,7 +202,6 @@ export function SuratJalanTableFilter({
   };
   return (
     <section className={`ppp-list-view ppp-surat-jalan-list space-y-4 rounded-2xl border p-5 shadow-sm ${tone.section}`}>
-      <HiddenColumnStyles scopeClassName="ppp-surat-jalan-list" hiddenColumnIndexes={hiddenColumnIndexes} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className={`text-lg font-semibold ${tone.title}`}>{t("suratJalan.table.title")}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -211,98 +220,75 @@ export function SuratJalanTableFilter({
           onApplyFilter(draftFilter);
         } else applyDraftFilter(event);
       }}>
-        <MobileFilterPanel label={t("common.filterByField")} labelClassName={tone.subtitle}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.noPo")}
-            <DebouncedFilterInput
-              value={draftFilter.noPo}
-              onValueChange={(value) => updateDraftFilter("noPo", value)}
-              placeholder={filterPlaceholder("field.noPo")}
-              className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.noSuratJalan")}
-            <DebouncedFilterInput
-              value={draftFilter.noSuratJalan}
-              onValueChange={(value) => updateDraftFilter("noSuratJalan", value)}
-              placeholder={filterPlaceholder("field.noSuratJalan")}
-              className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.namaBarang")}
-            <DebouncedFilterInput
-              value={draftFilter.namaBarang}
-              onValueChange={(value) => updateDraftFilter("namaBarang", value)}
-              placeholder={filterPlaceholder("field.namaBarang")}
-              className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.kodeDepartemen")}
-            <DebouncedFilterInput
-              value={draftFilter.kodeDepartemen}
-              onValueChange={(value) => updateDraftFilter("kodeDepartemen", value)}
-              placeholder={filterPlaceholder("field.kodeDepartemen")}
-              className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.namaCustomer")}
-            <DebouncedFilterInput
-              value={draftFilter.idCustomer}
-              onValueChange={(value) => updateDraftFilter("idCustomer", value)}
-              placeholder={filterPlaceholder("field.namaCustomer")}
-              className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.kendaraan")}
-            <DebouncedFilterInput
-              value={draftFilter.kendaraan}
-              onValueChange={(value) => updateDraftFilter("kendaraan", value)}
-              placeholder={filterPlaceholder("field.kendaraan")}
-              className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalDari")}
-            <AppDateInput
-              value={draftFilter.tanggalDari}
-              onValueChange={(value) => updateDraftFilter("tanggalDari", value)}
-              placeholder={t("common.filter.after", { field: t("field.tanggal") })}
-              className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalSampai")}
-            <AppDateInput
-              value={draftFilter.tanggalSampai}
-              onValueChange={(value) => updateDraftFilter("tanggalSampai", value)}
-              placeholder={t("common.filter.before", { field: t("field.tanggal") })}
-              className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-        </div>
-        <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={resetDraftFilter} className={`border px-4 py-2 text-sm ${tone.resetButton}`}>
-            {t("common.resetFilter")}
-          </button>
-          <button type="submit" className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 dark:bg-sky-500 dark:text-slate-950">
-            {t("common.applyFilter")}
-          </button>
-        </div>
-        </MobileFilterPanel>
+        <CompactFilters applied={filter} draft={draftFilter} onReset={resetDraftFilter}
+          onRemove={key => removeDraftFilter(key, onApplyFilter)}
+          fields={[
+            { key: "noPo", label: t("field.noPo"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.noPo}
+                onValueChange={(value) => updateDraftFilter("noPo", value)}
+                placeholder={filterPlaceholder("field.noPo")}
+                className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "noSuratJalan", label: t("field.noSuratJalan"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.noSuratJalan}
+                onValueChange={(value) => updateDraftFilter("noSuratJalan", value)}
+                placeholder={filterPlaceholder("field.noSuratJalan")}
+                className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "namaBarang", label: t("field.namaBarang"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.namaBarang}
+                onValueChange={(value) => updateDraftFilter("namaBarang", value)}
+                placeholder={filterPlaceholder("field.namaBarang")}
+                className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "kodeDepartemen", label: t("field.kodeDepartemen"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.kodeDepartemen}
+                onValueChange={(value) => updateDraftFilter("kodeDepartemen", value)}
+                placeholder={filterPlaceholder("field.kodeDepartemen")}
+                className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "idCustomer", label: t("field.namaCustomer"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.idCustomer}
+                onValueChange={(value) => updateDraftFilter("idCustomer", value)}
+                placeholder={filterPlaceholder("field.namaCustomer")}
+                className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "kendaraan", label: t("field.kendaraan"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.kendaraan}
+                onValueChange={(value) => updateDraftFilter("kendaraan", value)}
+                placeholder={filterPlaceholder("field.kendaraan")}
+                className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "tanggalDari", label: t("field.tanggalDari"), input: (
+              <AppDateInput
+                value={draftFilter.tanggalDari}
+                onValueChange={(value) => updateDraftFilter("tanggalDari", value)}
+                placeholder={t("common.filter.after", { field: t("field.tanggal") })}
+                className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "tanggalSampai", label: t("field.tanggalSampai"), input: (
+              <AppDateInput
+                value={draftFilter.tanggalSampai}
+                onValueChange={(value) => updateDraftFilter("tanggalSampai", value)}
+                placeholder={t("common.filter.before", { field: t("field.tanggal") })}
+                className="mt-1 w-full rounded-lg border border-sky-100 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+          ]}
+        />
       </form>
 
       <div>
@@ -312,7 +298,7 @@ export function SuratJalanTableFilter({
           </div>
         ) : (
           <>
-            <div className="space-y-3 md:hidden">
+            <div className={mobileTable ? "hidden" : "space-y-3 md:hidden"}>
               {rows.map((row) => {
                 const isSelected = selection ? selection.ids.includes(row.id) : selectedId === row.id;
                 const customerLabel = resolveCustomerLabel?.(row.idCustomer) || row.idCustomer || "-";
@@ -409,9 +395,9 @@ export function SuratJalanTableFilter({
               })}
             </div>
 
-            <div className={`hidden overflow-hidden rounded-xl border md:block ${tone.groupCard}`}>
+            <div className={`${mobileTable ? "block" : "hidden"} overflow-hidden rounded-xl border md:block ${tone.groupCard}`}>
               <div className="overflow-x-auto">
-                <table className={`w-full min-w-[1080px] table-fixed ${tableText}`}>
+                <ManagedTable columns={columns} rows={rows} hidden={hiddenColumns} selectable={!selection} className={`w-full min-w-[1080px] table-fixed ${tableText}`}>
                   <colgroup>
                     <col style={{ width: selection ? "70px" : "190px" }} />
                     <col style={{ width: "140px" }} />
@@ -533,7 +519,7 @@ export function SuratJalanTableFilter({
                       );
                     })}
                   </tbody>
-                </table>
+                </ManagedTable>
               </div>
             </div>
           </>

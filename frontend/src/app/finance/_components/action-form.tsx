@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import Select from "react-select";
 import { AppDateInput } from "../../_components/app-date-input";
 import { useI18n } from "../../_i18n/provider";
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider } from "../../_lib/admin-data";
 import { useFinanceConfirmation } from "./finance-confirmation";
 import { requestUnsavedChangesConfirmation, useUnsavedChangesWarning } from "../../_hooks/use-unsaved-changes-warning";
 import {
@@ -111,7 +111,7 @@ export function ActionForm({
   useEffect(() => {
     if (mode !== "statement" || !values.accountId || !values.from) return;
     let active = true;
-    requestApi<{ statements: Statement[] }>("/api/finance/statements", { cache: "no-store" }).then(({ statements }) => {
+    dataProvider.request<{ statements: Statement[] }>("/api/finance/statements", { cache: "no-store" }).then(({ statements }) => {
       if (!active) return;
       const previous = statements.filter((row) => row.accountId === values.accountId && row.state === "reconciled" && row.to < values.from).sort((a, b) => b.to.localeCompare(a.to))[0];
       setValues((all) => ({ ...all, opening: previous ? decimal(BigInt(previous.closingMinor)) : "0" }));
@@ -121,7 +121,7 @@ export function ActionForm({
   useEffect(() => {
     if (!["source", "payment", "schedule", "access"].includes(mode)) return;
     let active = true;
-    requestApi<Record<string, { id: string; label: string }[]>>(
+    dataProvider.request<Record<string, { id: string; label: string }[]>>(
       `/api/finance/${mode === "schedule" ? "template-options" : mode === "access" ? "user-options" : mode === "source" ? "source-options" : "party-options"}?kind=${kind}`,
       { cache: "no-store" },
     )
@@ -542,7 +542,7 @@ export function ActionForm({
             {values.mode === "imported" && <div className="space-y-3 sm:col-span-2">
               <button type="button" className="erp-button" disabled={busy || previewBusy || !values.accountId || !values.csv || !values.from || !values.to} onClick={async () => {
                 setPreviewBusy(true); setPreviewError(false);
-                try { const result = await requestApi<Omit<NonNullable<typeof preview>, "input">>("/api/finance/statements/preview", { method: "POST", body: values }); setPreview({ ...result, input: importInput }); }
+                try { const result = await dataProvider.request<Omit<NonNullable<typeof preview>, "input">>("/api/finance/statements/preview", { method: "POST", body: values }); setPreview({ ...result, input: importInput }); }
                 catch { setPreviewError(true); setPreview(null); }
                 finally { setPreviewBusy(false); }
               }}>{t("finance.previewImport")}</button>

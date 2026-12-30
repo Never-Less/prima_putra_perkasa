@@ -4,7 +4,7 @@ const { Invoice } = require("../../models/Invoice");
 const { Pembelian } = require("../../models/Pembelian");
 const { sanitizePembelian } = require("./sanitize-pembelian");
 const {
-  buildPaginationMeta,
+  listIdFilter, buildPaginationMeta,
   buildSearchRegex,
   parsePositiveInt,
 } = require("../../utils/list-pagination");
@@ -23,7 +23,7 @@ function appendAndCondition(query, condition) {
 
 router.get("/", async (req, res) => {
   try {
-    const query = {};
+    const query = listIdFilter(req.query.ids);
     const namaSupplierRegex = buildSearchRegex(req.query.namaSupplier);
     const noNotaRegex = buildSearchRegex(req.query.noNota);
     const noInvoiceRegex = buildSearchRegex(req.query.noInvoice);

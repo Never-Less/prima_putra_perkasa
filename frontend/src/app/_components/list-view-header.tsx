@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Plus } from "lucide-react";
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
+import { useViewPreference } from "../_hooks/use-view-preference";
 import { useI18n } from "../_i18n/provider";
 
 type ListViewHeaderProps = {
@@ -19,11 +20,14 @@ type ListSortControlProps = {
   onSortChange?: (value: string) => void;
 };
 
-type ColumnOption = {
+export type ColumnOption = {
   key: string;
   label: string;
   index: number;
   locked?: boolean;
+  defaultHidden?: boolean;
+  valueAt?: (index: number) => string;
+
 };
 
 type ColumnSettingsMenuProps = {
@@ -32,10 +36,25 @@ type ColumnSettingsMenuProps = {
   onHiddenColumnsChange: (columns: string[]) => void;
 };
 
-type HiddenColumnStylesProps = {
-  scopeClassName: string;
-  hiddenColumnIndexes: number[];
-};
+export function useTableLayout(columns: ColumnOption[]) {
+  const [order, setOrder] = useViewPreference<string[]>("order", []);
+  const [widths, setWidths] = useViewPreference<Record<string, number>>("widths", {});
+  const [wrap, setWrap] = useViewPreference("wrap", false);
+  const [dense, setDense] = useViewPreference("dense", false);
+  const ordered = [...columns].sort((a, b) => {
+    const position = (column: ColumnOption) => {
+      const index = order.indexOf(column.key);
+      return index < 0 ? order.length + column.index : index;
+    };
+    return position(a) - position(b);
+  });
+  function move(index: number, delta: number) {
+    const keys = ordered.map(column => column.key);
+    keys.splice(index + delta, 0, ...keys.splice(index, 1));
+    setOrder(keys);
+  }
+  return { wrap, setWrap, ordered, move, setOrder, widths, setWidths, dense, setDense };
+}
 
 type SortableHeaderProps = {
   label: string;
@@ -170,6 +189,9 @@ export function ColumnSettingsMenu({
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useDismissibleMenu(isOpen, setIsOpen);
 
+  const [search, setSearch] = useState("");
+  const { wrap, setWrap, ordered, move, setOrder, widths, setWidths, dense, setDense } = useTableLayout(columns);
+  const [mobileTable, setMobileTable] = useViewPreference("mobileTable", false);
   const toggleColumn = (key: string) => {
     if (hiddenColumns.includes(key)) {
       onHiddenColumnsChange(hiddenColumns.filter((columnKey) => columnKey !== key));
@@ -184,56 +206,63 @@ export function ColumnSettingsMenu({
       <button
         type="button"
         onClick={() => setIsOpen((current) => !current)}
-        className="erp-icon-button"
-        aria-label={t("common.columns")}
+        className="erp-button gap-2 px-3"
+        aria-label={t("view.configure")}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        title={t("common.columns")}
+        title={t("view.configure")}
       >
-        <Columns3 aria-hidden="true" className="h-4 w-4" />
+        <Columns3 aria-hidden="true" className="h-4 w-4" /> {t("view.configure")}
       </button>
 
       {isOpen ? (
-        <div className="erp-menu absolute right-0 top-11 z-20 w-60 py-2">
-          <p className="px-3 pb-1 text-xs font-semibold uppercase text-slate-400 dark:text-slate-500">
-            {t("common.showColumns")}
-          </p>
-          {columns.map((column) => (
-            <label
-              key={column.key}
-              className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900 ${
-                column.locked ? "opacity-60" : ""
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={!hiddenColumns.includes(column.key)}
-                disabled={column.locked}
-                onChange={() => toggleColumn(column.key)}
-                className="h-4 w-4 rounded border-slate-300"
-              />
-              <span className="truncate">{column.label}</span>
-            </label>
+        <div className="erp-menu absolute right-0 top-11 z-30 max-h-[65vh] w-[min(23rem,85vw)] overflow-auto p-3">
+          <label className="flex items-center gap-2 pb-2 text-sm md:hidden">
+            <input type="checkbox" checked={mobileTable} onChange={event => setMobileTable(event.target.checked)} />
+            {t("view.mobile")}
+          </label>
+          <label className="flex items-center gap-2 pb-2 text-sm">
+            <input type="checkbox" checked={dense} onChange={event => setDense(event.target.checked)} />
+            {t("view.dense")}
+          </label>
+          <label className="flex items-center gap-2 pb-2 text-sm">
+            <input type="checkbox" checked={wrap} onChange={event => setWrap(event.target.checked)} />
+            {t("view.wrap")}
+          </label>
+          <div className="sticky top-0 z-10 flex gap-2 bg-[var(--surface)] py-2">
+            <input type="search" className="erp-field min-w-0 flex-1 px-2" placeholder={t("view.find")}
+              aria-label={t("view.find")} value={search} onChange={event => setSearch(event.target.value)} />
+            <button type="button" className="erp-button px-2" onClick={() => {
+              onHiddenColumnsChange([]); if (window.matchMedia("(max-width: 767px)").matches) setMobileTable(true);
+            }}>{t("view.showAll")}</button>
+          </div>
+          {ordered.map((column, index) => !column.label.toLowerCase().includes(search.trim().toLowerCase()) ? null : (
+            <div key={column.key} className="flex items-center gap-1 border-t border-slate-200 py-2 text-sm dark:border-slate-700">
+              <label className="flex min-w-0 flex-1 items-center gap-2">
+                <input type="checkbox" checked={!hiddenColumns.includes(column.key)} disabled={column.locked}
+                  onChange={() => { if (column.valueAt && hiddenColumns.includes(column.key) && window.matchMedia("(max-width: 767px)").matches) setMobileTable(true); toggleColumn(column.key); }} />
+                <span className="truncate" title={column.label}>{column.label}</span>
+              </label>
+              <button type="button" className="p-1 disabled:opacity-30" disabled={!index}
+                aria-label={t("view.up") + " " + column.label} onClick={() => move(index, -1)}><ArrowUp size={15} /></button>
+              <button type="button" className="p-1 disabled:opacity-30" disabled={index === ordered.length - 1}
+                aria-label={t("view.down") + " " + column.label} onClick={() => move(index, 1)}><ArrowDown size={15} /></button>
+              <input type="number" min={64} max={800} step={1} placeholder="px"
+                className="erp-field w-20 p-1" aria-label={t("view.width") + " " + column.label}
+                defaultValue={widths[column.key] ?? ""} onBlur={event => {
+                  const width = event.target.value ? Math.max(64, Math.min(800, Number(event.target.value))) : 0;
+                  event.target.value = width ? String(width) : "";
+                  setWidths({ ...widths, [column.key]: width });
+                }} />
+            </div>
           ))}
+          <button type="button" className="erp-button sticky bottom-0 mt-2 w-full" onClick={() => {
+            setSearch(""); setWrap(false); setOrder([]); setWidths({}); setDense(false); setMobileTable(false); onHiddenColumnsChange(columns.filter(column => column.valueAt || column.defaultHidden).map(column => column.key)); setIsOpen(false);
+          }}>{t("view.reset")}</button>
         </div>
       ) : null}
     </div>
   );
-}
-
-export function HiddenColumnStyles({ scopeClassName, hiddenColumnIndexes }: HiddenColumnStylesProps) {
-  if (hiddenColumnIndexes.length === 0) {
-    return null;
-  }
-
-  const rules = hiddenColumnIndexes
-    .map(
-      (index) =>
-        `.${scopeClassName} table :is(th,td):nth-child(${index}), .${scopeClassName} table col:nth-child(${index}) { display: none !important; }`
-    )
-    .join("\n");
-
-  return <style>{rules}</style>;
 }
 
 export function SortableHeader({

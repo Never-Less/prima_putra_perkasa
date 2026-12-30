@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../_components/api-loading-state";
@@ -131,7 +132,7 @@ export function SupplierPageContent({ mode = "list", itemId = "" }: SupplierPage
     });
   }, []);
 
-  const loadSuppliers = useCallback(async (options: { showLoading?: boolean } = {}) => {
+  const loadSuppliers = useCallback(async (options: LoadOptions = {}) => {
     const { showLoading = true } = options;
 
     if (showLoading) {
@@ -173,7 +174,8 @@ export function SupplierPageContent({ mode = "list", itemId = "" }: SupplierPage
         ...filter,
         ...paginationQuery,
         sort: sortValue,
-      });
+      }, options.signal);
+      if (options.signal?.aborted) return;
       const supplierRows = supplierResult.items;
 
       setRows(supplierRows);
@@ -187,6 +189,7 @@ export function SupplierPageContent({ mode = "list", itemId = "" }: SupplierPage
         return "";
       });
     } catch (error) {
+      if (options.signal?.aborted || (options.signal && !showLoading)) return;
       setRows([]);
       setPagination((prevPagination) => ({
         ...prevPagination,
@@ -203,15 +206,13 @@ export function SupplierPageContent({ mode = "list", itemId = "" }: SupplierPage
 
       setErrorMessage(t("supplier.apiLoadError"));
     } finally {
-      if (showLoading) {
+      if (showLoading && !options.signal?.aborted) {
         setIsLoading(false);
       }
     }
   }, [filter, isFormMode, itemId, paginationQuery, sortValue, t]);
 
-  useEffect(() => {
-    void loadSuppliers();
-  }, [loadSuppliers]);
+  useLiveLoad(loadSuppliers, !isFormMode);
 
   const handleFilterChange = useCallback(
     <K extends keyof SupplierFilter,>(key: K, value: SupplierFilter[K]) => {

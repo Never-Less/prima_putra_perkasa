@@ -10,6 +10,7 @@ const statusKeys = {
   deliveredToBilled: "salesOrderDashboard.status.deliveredToBilled",
   partlyBilled: "salesOrderDashboard.status.partlyBilled",
   billed: "salesOrderDashboard.status.billed",
+  archived: "salesOrderDashboard.status.archived",
   paid: "salesOrderDashboard.status.paid",
 } as const;
 

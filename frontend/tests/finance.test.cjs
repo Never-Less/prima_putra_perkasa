@@ -249,7 +249,7 @@ test("Void reason modal: open/cancel never writes; OK sends reason and revision;
       '../../_components/confirmation-modal':{ConfirmationModal:'confirmation'},
       '../../_components/app-date-input':{AppDateInput:'date'},
       '../../_i18n/provider':{useI18n:()=>({t:key=>key,locale:'id'})},
-      '../../_lib/api-client':{requestApi:async()=>({events:[]})},
+      '../../_lib/admin-data':{dataProvider:{request:async()=>({events:[]})}},
       '../_lib/finance':{jakartaToday:()=> '2026-12-03',units:BigInt,decimal:String,money:String},
       './finance-confirmation':{useFinanceConfirmation:()=>async()=>true},
     };

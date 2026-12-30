@@ -1,9 +1,10 @@
 "use client";
+import { LoadingLabel } from "../../_components/api-loading-state";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AppDateInput } from "../../_components/app-date-input";
 import { useUnsavedChangesWarning } from "../../_hooks/use-unsaved-changes-warning";
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider } from "../../_lib/admin-data";
 import { useI18n } from "../../_i18n/provider";
 import { decimal, jakartaToday, money, units, type Journal, type OpenItem, type Payment } from "../_lib/finance";
 import { useFinanceConfirmation } from "./finance-confirmation";
@@ -21,7 +22,7 @@ export function PaymentDetail({ id, canWrite, canAdmin, busy, onSave, journalHre
   useUnsavedChangesWarning(Boolean(data) && JSON.stringify(values) !== baseline.current && !busy, t("common.unsavedChangesWarning"));
   useEffect(() => {
     let active = true;
-    requestApi<Detail>(`/api/finance/payments/${id}`, { cache: "no-store" }).then((next) => {
+    dataProvider.request<Detail>(`/api/finance/payments/${id}`, { cache: "no-store" }).then((next) => {
       if (!active) return;
       const amounts = Object.fromEntries(next.items.map((item) => [item._id, item.allocated]));
       baseline.current = JSON.stringify(amounts); setValues(amounts); setData(next);
@@ -29,7 +30,7 @@ export function PaymentDetail({ id, canWrite, canAdmin, busy, onSave, journalHre
     return () => { active = false; };
   }, [id]);
   if (failed) return <p role="alert">{t("finance.error.server.failed")}</p>;
-  if (!data) return <p role="status">{t("finance.loading")}</p>;
+  if (!data) return <p role="status">{<LoadingLabel />}</p>;
   const { payment, journal, items } = data;
   let allocated = BigInt(0), valid = true;
   try {

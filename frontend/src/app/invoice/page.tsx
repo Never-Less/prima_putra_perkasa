@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../_components/api-loading-state";
@@ -158,7 +159,7 @@ export function InvoicePageContent({ mode = "list", itemId = "" }: InvoicePageCo
   }, []);
 
   const loadInvoices = useCallback(
-    async (options: { showLoading?: boolean } = {}) => {
+    async (options: LoadOptions = {}) => {
       const { showLoading = true } = options;
 
       if (showLoading) {
@@ -199,7 +200,8 @@ export function InvoicePageContent({ mode = "list", itemId = "" }: InvoicePageCo
         const invoiceResult = await fetchInvoiceList({
           ...filter,
           ...paginationQuery,
-        });
+        }, options.signal);
+        if (options.signal?.aborted) return [];
         const invoiceRows = invoiceResult.items;
         setRows(invoiceRows);
         setPagination(invoiceResult.pagination);
@@ -214,6 +216,7 @@ export function InvoicePageContent({ mode = "list", itemId = "" }: InvoicePageCo
 
         return invoiceRows;
       } catch (error) {
+        if (options.signal?.aborted || (options.signal && !showLoading)) return [];
         setRows([]);
         setPagination((prevPagination) => ({
           ...prevPagination,
@@ -231,7 +234,7 @@ export function InvoicePageContent({ mode = "list", itemId = "" }: InvoicePageCo
         setErrorMessage(t("invoice.apiLoadError"));
         return [];
       } finally {
-        if (showLoading) {
+        if (showLoading && !options.signal?.aborted) {
           setIsLoading(false);
         }
       }
@@ -269,9 +272,7 @@ export function InvoicePageContent({ mode = "list", itemId = "" }: InvoicePageCo
     }
   }, [showToast, t]);
 
-  useEffect(() => {
-    void loadInvoices();
-  }, [loadInvoices]);
+  useLiveLoad(loadInvoices, !isFormMode);
 
   useEffect(() => {
     void Promise.all([loadCustomerOptions(), loadSuratJalanOptions()]);

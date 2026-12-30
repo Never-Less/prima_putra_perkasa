@@ -7,6 +7,7 @@ const salesOrderWorkflowStatuses = [
   "partlyBilled",
   "billed",
   "paid",
+  "archived",
 ];
 
 function normalizeText(value) {
@@ -263,20 +264,17 @@ function buildSalesOrderWorkflow(
     automaticStatus = delivery.isComplete ? "deliveredToBilled" : "partlyDelivered";
   }
 
-  const workflowFingerprint = buildSalesOrderWorkflowFingerprint(
-    purchaseOrder,
-    suratJalanList,
-    invoiceList
-  );
   const manualStatus = String(purchaseOrder?.workflowStatusManual || "");
-  const isManualStatus =
+  const persistent = manualStatus === "archived";
+  const isManualStatus = persistent || (
     salesOrderWorkflowStatuses.includes(manualStatus) &&
     Boolean(purchaseOrder?.workflowStatusManualFingerprint) &&
-    purchaseOrder.workflowStatusManualFingerprint === workflowFingerprint;
+    purchaseOrder.workflowStatusManualFingerprint === buildSalesOrderWorkflowFingerprint(purchaseOrder, suratJalanList, invoiceList));
   const status = isManualStatus ? manualStatus : automaticStatus;
 
   return {
     status,
+    statusReason: persistent ? purchaseOrder.statusReason : "",
     automaticStatus,
     isManualStatus,
     deliveryStatus: delivery.isComplete ? "complete" : suratJalanList.length > 0 ? "partial" : "notDelivered",

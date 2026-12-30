@@ -3,7 +3,7 @@ const express = require("express");
 const { Customer } = require("../../models/Customer");
 const { sanitizeCustomer } = require("./sanitize-customer");
 const {
-  buildPaginationMeta,
+  listIdFilter, buildPaginationMeta,
   buildSearchRegex,
   parsePositiveInt,
 } = require("../../utils/list-pagination");
@@ -12,7 +12,7 @@ const router = express.Router();
 
 router.get("/", async (req, res) => {
   try {
-    const query = {};
+    const query = listIdFilter(req.query.ids);
     const namaRegex = buildSearchRegex(req.query.nama);
     const alamatRegex = buildSearchRegex(req.query.alamat);
     const npwpRegex = buildSearchRegex(req.query.npwp);

@@ -29,6 +29,7 @@ type ApiCacheEntry = {
   expiresAt: number;
   payload?: unknown;
   promise?: Promise<unknown>;
+  signal?: AbortSignal | null;
 };
 
 const defaultGetCacheTtlMs = 60 * 1000;
@@ -153,19 +154,21 @@ export function invalidateApiGetCache(paths?: string | string[]) {
   });
 }
 
-function readApiGetCache<TResponse>(key: string) {
+function readApiGetCache<TResponse>(key: string, signal?: AbortSignal | null) {
   const entry = apiGetCache.get(key);
 
   if (!entry) {
     return null;
   }
 
-  if (entry.expiresAt <= Date.now()) {
+  if (entry.signal?.aborted || entry.expiresAt <= Date.now()) {
     apiGetCache.delete(key);
     return null;
   }
 
   if (entry.promise) {
+    // Independently cancellable consumers must not abort each other.
+    if (entry.signal !== signal) return null;
     return entry.promise as Promise<TResponse>;
   }
 
@@ -215,7 +218,25 @@ async function sendBlobRequest(path: string, token: string) {
   return fetch(buildUrl(path), { headers, cache: "force-cache" });
 }
 
-export async function requestApiBlob(path: string) {
+let pendingRequests = 0;
+
+async function trackRequest<T>(request: Promise<T>) {
+  if (typeof document === "undefined") return request;
+  pendingRequests++;
+  document.body.toggleAttribute("data-api-loading", true);
+  try {
+    return await request;
+  } finally {
+    pendingRequests--;
+    if (!pendingRequests) document.body.removeAttribute("data-api-loading");
+  }
+}
+
+export function requestApiBlob(path: string) {
+  return trackRequest(fetchBlob(path));
+}
+
+async function fetchBlob(path: string) {
   let token = getStoredAccessToken();
 
   if (token && isAccessTokenExpired(token)) {
@@ -247,7 +268,11 @@ export async function requestApiBlob(path: string) {
   return response.blob();
 }
 
-export async function requestApi<TResponse>(path: string, options: ApiRequestOptions = {}) {
+export function requestApi<TResponse>(path: string, options: ApiRequestOptions = {}) {
+  return trackRequest(fetchApi<TResponse>(path, options));
+}
+
+async function fetchApi<TResponse>(path: string, options: ApiRequestOptions) {
   const skipRefresh = shouldSkipRefresh(path);
   const hasExplicitAccessToken = typeof options.accessToken === "string";
   const method = getRequestMethod(options);
@@ -266,15 +291,19 @@ export async function requestApi<TResponse>(path: string, options: ApiRequestOpt
   }
 
   const shouldUseCache = shouldUseClientGetCache(path, options, method);
-  const cacheKey = shouldUseCache ? buildCacheKey(path, token) : "";
+  const sharePending = typeof window !== "undefined" && method === "GET" &&
+    !options.body && !options.headers && !shouldSkipRefresh(path);
+  const cacheKey = sharePending ? buildCacheKey(path, token) : "";
+  options.signal?.throwIfAborted();
   const cacheVersion = apiGetCacheVersion;
-  const cachedResponse = cacheKey ? readApiGetCache<TResponse>(cacheKey) : null;
+  const cachedResponse = cacheKey && (shouldUseCache || apiGetCache.get(cacheKey)?.promise)
+    ? readApiGetCache<TResponse>(cacheKey, options.signal) : null;
 
   if (cachedResponse) {
     return cachedResponse;
   }
 
-  const requestPromise = (async () => {
+  const requestPromise: Promise<TResponse> = (async () => {
     let { response, responsePayload } = await sendRequest(path, options, token);
 
     if (
@@ -307,29 +336,32 @@ export async function requestApi<TResponse>(path: string, options: ApiRequestOpt
       invalidateApiGetCache(options.invalidateCachePaths);
     }
 
-    if (cacheKey && cacheVersion === apiGetCacheVersion) {
-      apiGetCache.set(cacheKey, {
-        expiresAt: Date.now() + defaultGetCacheTtlMs,
-        payload: responsePayload,
-      });
-    }
-
+    if (method === "GET") options.signal?.throwIfAborted();
     return responsePayload as TResponse;
   })();
 
   if (cacheKey) {
+    if (apiGetCache.size >= 150) {
+      for (const [key, entry] of apiGetCache) {
+        if (!entry.promise && (entry.expiresAt <= Date.now() || apiGetCache.size >= 150)) {
+          apiGetCache.delete(key);
+        }
+      }
+    }
     apiGetCache.set(cacheKey, {
       expiresAt: Date.now() + defaultGetCacheTtlMs,
       promise: requestPromise,
+      signal: options.signal,
     });
 
-    requestPromise.catch(() => {
-      const entry = apiGetCache.get(cacheKey);
-
-      if (entry?.promise === requestPromise) {
-        apiGetCache.delete(cacheKey);
-      }
-    });
+    const releasePending = () => {
+      if (apiGetCache.get(cacheKey)?.promise === requestPromise) apiGetCache.delete(cacheKey);
+    };
+    void requestPromise.then(payload => {
+      if (apiGetCache.get(cacheKey)?.promise !== requestPromise) return;
+      if (!shouldUseCache || cacheVersion !== apiGetCacheVersion) return releasePending();
+      apiGetCache.set(cacheKey, { expiresAt: Date.now() + defaultGetCacheTtlMs, payload });
+    }, releasePending);
   }
 
   return requestPromise;

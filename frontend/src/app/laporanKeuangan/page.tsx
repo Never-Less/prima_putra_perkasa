@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ApiLoadingState } from "../_components/api-loading-state";
+import { ApiLoadingState, LoadingLabel } from "../_components/api-loading-state";
 import { AppDateInput } from "../_components/app-date-input";
 import { AppToast } from "../_components/app-toast";
 import {
@@ -33,7 +33,7 @@ import {
 } from "../invoice/_lib/invoice";
 import {
   buildPurchaseTotalByInvoiceId,
-  calculateLaporanKeuanganMonthSummary,
+  fetchYearSummary,
   calculatePembelianPaymentSummaryByMonth,
   fetchLaporanKeuangan,
   formatLaporanKeuanganCurrency,
@@ -195,7 +195,7 @@ export function LaporanKeuanganPageContent({
   }, []);
 
   const loadLaporanKeuangan = useCallback(
-    async (selectedBulan: string) => {
+    async (selectedBulan: string, signal = new AbortController().signal) => {
       if (!selectedBulan) {
         setRows([createFormRow()]);
         setInvoiceRows([]);
@@ -213,16 +213,17 @@ export function LaporanKeuanganPageContent({
       try {
         const { tanggalDari, tanggalSampai } = getMonthDateRange(selectedBulan);
         const [item, invoices, customers, pembelians] = await Promise.all([
-          fetchLaporanKeuangan(selectedBulan),
+          fetchLaporanKeuangan(selectedBulan, signal),
           fetchInvoiceExportRows({
             ...defaultInvoiceFilter,
             tanggalDari,
             tanggalSampai,
-          }),
+          }, signal),
           fetchCustomerRows(),
           fetchPembelianRows(),
         ]);
 
+        if (signal.aborted) return;
         setLastSavedItem(item);
         setRows(toFormRows(item));
         setInvoiceRows(invoices);
@@ -231,6 +232,7 @@ export function LaporanKeuanganPageContent({
           new Map(customers.map((customer) => [customer.id, customer.nama || customer.id]))
         );
       } catch (error) {
+        if (signal.aborted) return;
         setLastSavedItem(null);
         setRows([createFormRow()]);
         setInvoiceRows([]);
@@ -244,14 +246,14 @@ export function LaporanKeuanganPageContent({
 
         setErrorMessage(t("laporanKeuangan.apiLoadError"));
       } finally {
-        setIsLoading(false);
+        if (!signal.aborted) setIsLoading(false);
       }
     },
     [t]
   );
 
   const loadYearlyLaporanKeuangan = useCallback(
-    async (selectedTahun: string) => {
+    async (selectedTahun: string, signal = new AbortController().signal) => {
       const monthValues = getYearMonthValues(selectedTahun);
 
       if (monthValues.length === 0) {
@@ -265,33 +267,10 @@ export function LaporanKeuanganPageContent({
       setYearlyErrorMessage("");
 
       try {
-        const [laporanKeuanganItems, invoiceRowsByMonth, pembelians] = await Promise.all([
-          Promise.all(monthValues.map((monthValue) => fetchLaporanKeuangan(monthValue))),
-          Promise.all(
-            monthValues.map((monthValue) => {
-              const { tanggalDari, tanggalSampai } = getMonthDateRange(monthValue);
-
-              return fetchInvoiceExportRows({
-                ...defaultInvoiceFilter,
-                tanggalDari,
-                tanggalSampai,
-              });
-            })
-          ),
-          fetchPembelianRows(),
-        ]);
-
-        setYearlyRows(
-          monthValues.map((monthValue, index) =>
-            calculateLaporanKeuanganMonthSummary({
-              bulan: monthValue,
-              invoiceRows: invoiceRowsByMonth[index] || [],
-              laporanKeuangan: laporanKeuanganItems[index] || null,
-              pembelianRows: pembelians,
-            })
-          )
-        );
+        const { summaries } = await fetchYearSummary(selectedTahun, signal);
+        if (!signal.aborted) setYearlyRows(summaries);
       } catch (error) {
+        if (signal.aborted) return;
         setYearlyRows([]);
 
         if (error instanceof ApiRequestError) {
@@ -301,7 +280,7 @@ export function LaporanKeuanganPageContent({
 
         setYearlyErrorMessage(t("laporanKeuangan.apiLoadError"));
       } finally {
-        setIsYearlyLoading(false);
+        if (!signal.aborted) setIsYearlyLoading(false);
       }
     },
     [t]
@@ -309,13 +288,17 @@ export function LaporanKeuanganPageContent({
 
   useEffect(() => {
     if (reportMode === "monthly") {
-      void loadLaporanKeuangan(bulan);
+      const controller = new AbortController();
+      void loadLaporanKeuangan(bulan, controller.signal);
+      return () => controller.abort();
     }
   }, [bulan, loadLaporanKeuangan, reportMode]);
 
   useEffect(() => {
     if (reportMode === "yearly") {
-      void loadYearlyLaporanKeuangan(tahun);
+      const controller = new AbortController();
+      void loadYearlyLaporanKeuangan(tahun, controller.signal);
+      return () => controller.abort();
     }
   }, [loadYearlyLaporanKeuangan, reportMode, tahun]);
 
@@ -1003,7 +986,7 @@ export function LaporanKeuanganPageContent({
                       disabled={isSaving}
                       className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
                     >
-                      {isSaving ? t("common.loading") : t("common.saveChanges")}
+                      {isSaving ? <LoadingLabel /> : t("common.saveChanges")}
                     </button>
                     <button
                       type="button"
@@ -1034,7 +1017,7 @@ export function LaporanKeuanganPageContent({
               {t(reportMode === "yearly" ? "laporanKeuangan.summary.yearlyTitle" : "laporanKeuangan.summary.title")}
             </p>
             <h2 className="mt-2 text-xl font-semibold text-slate-900 dark:text-slate-100">
-              {isActiveLoading ? t("common.loading") : activePeriodLabel}
+              {isActiveLoading ? <LoadingLabel /> : activePeriodLabel}
             </h2>
             <dl className="mt-5 space-y-4">
               <div>

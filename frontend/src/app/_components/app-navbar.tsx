@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "./api-loading-state";
 import {
   BarChart3,
   Building2,
@@ -28,8 +29,8 @@ import { useIsAdminAccess, useBreakGlassRole } from "../_hooks/use-current-user"
 import { requestUnsavedChangesConfirmation } from "../_hooks/use-unsaved-changes-warning";
 import { useI18n } from "../_i18n/provider";
 import { type Locale } from "../_i18n/messages";
-import { requestApi } from "../_lib/api-client";
-import { clearAuthSession, getStoredRefreshToken } from "../_lib/auth-session";
+import { useAuthProvider } from "ra-core";
+import { useQueryClient } from "@tanstack/react-query";
 import { ThemeToggle } from "./theme-toggle";
 import { ReleaseNotesNotificationCenter } from "./release-notes-notification-center";
 
@@ -104,6 +105,8 @@ function NavigationGroups({
 }
 
 export function AppNavbar() {
+  const auth = useAuthProvider()!;
+  const queryClient = useQueryClient();
   const pathname = usePathname();
   const router = useRouter();
   const { locale, setLocale, t } = useI18n();
@@ -118,7 +121,6 @@ export function AppNavbar() {
         label: t("nav.group.overview"),
         items: [
           { href: "/", label: t("nav.home"), icon: Home },
-          { href: "/dashboardPenjualan", label: t("nav.salesDashboard"), icon: BarChart3 },
           { href: "/salesOrderDashboard", label: t("nav.salesOrderDashboard"), icon: LayoutDashboard },
         ],
       },
@@ -140,10 +142,6 @@ export function AppNavbar() {
       {
         label: t("nav.group.finance"),
         items: [
-          ...(isAdminAccess
-            ? [{ href: "/dashboardFinance", label: t("nav.financeDashboard"), icon: Landmark }]
-            : []),
-          { href: "/kasBank", label: t("nav.cashLedger"), icon: WalletCards },
           { href: "/finance", label: t("finance.title"), icon: Landmark },
           { href: "/tagihanBelumDibayar", label: t("nav.piutangCustomer"), icon: CircleDollarSign },
           { href: "/hutangSupplier", label: t("nav.hutangSupplier"), icon: ReceiptText },
@@ -218,19 +216,12 @@ export function AppNavbar() {
     setIsLoggingOut(true);
 
     try {
-      const refreshToken = getStoredRefreshToken();
-
-      if (refreshToken) {
-        await requestApi("/api/auth/logout", {
-          method: "POST",
-          body: { refreshToken },
-        });
-      }
+      await auth.logout({});
     } catch {
       // Session cleanup tetap dijalankan walaupun revoke token gagal.
     } finally {
       setIsMobileMenuOpen(false);
-      clearAuthSession();
+      queryClient.clear();
       router.replace("/login");
       router.refresh();
       setIsLoggingOut(false);
@@ -263,7 +254,7 @@ export function AppNavbar() {
         className="erp-button erp-button-danger w-full justify-start"
       >
         <LogOut aria-hidden="true" className="h-4 w-4" />
-        <span>{isLoggingOut ? t("common.loading") : t("nav.logout")}</span>
+        <span>{isLoggingOut ? <LoadingLabel /> : t("nav.logout")}</span>
       </button>
     </div>
   );

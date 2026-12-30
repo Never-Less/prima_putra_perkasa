@@ -1,11 +1,14 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CircleDollarSign, Landmark, ReceiptText, WalletCards } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../_components/api-loading-state";
 import { useI18n } from "../_i18n/provider";
-import { ApiRequestError, requestApi } from "../_lib/api-client";
+import { useDataProvider } from "ra-core";
+import type { AdminDataProvider } from "../_lib/admin-data";
+import { ApiRequestError } from "../_lib/api-client";
 import { formatRupiah, formatTanggal } from "../invoice/_lib/invoice";
 import { readPersistentQueryValues, usePersistentQueryValues } from "../_hooks/use-persistent-query-values";
 
@@ -20,6 +23,7 @@ const agingOrder = ["current", "1-30", "31-60", "61-90", "90+"];
 const dashboardFilterDefaults = { months: "12" };
 
 export default function FinanceDashboardPage() {
+  const provider = useDataProvider<AdminDataProvider>();
   const { locale, t } = useI18n();
   const searchParams = useSearchParams();
   const initialFilter = readPersistentQueryValues(searchParams, dashboardFilterDefaults);
@@ -30,13 +34,16 @@ export default function FinanceDashboardPage() {
   const restoreFilter = useCallback((values: typeof dashboardFilterDefaults) => setMonths(values.months), []);
   usePersistentQueryValues({ basePath: "/dashboardFinance", values: { months }, defaults: dashboardFilterDefaults, onRestore: restoreFilter });
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true); setError("");
-    try { setData(await requestApi<FinanceDashboardData>(`/api/dashboards/finance?months=${months}`)); }
-    catch (loadError) { setData(null); setError(loadError instanceof ApiRequestError ? loadError.message : t("financeDashboard.loadError")); }
-    finally { setIsLoading(false); }
-  }, [months, t]);
-  useEffect(() => { void loadData(); }, [loadData]);
+  const loadData = useCallback(async ({ signal, showLoading = true }: LoadOptions = {}) => {
+    if (showLoading) setIsLoading(true);
+    setError("");
+    try { setData(await provider.request<FinanceDashboardData>(`/api/dashboards/finance?months=${months}`, { signal })); }
+    catch (loadError) {
+      if (signal?.aborted || !showLoading) return;
+      setData(null); setError(loadError instanceof ApiRequestError ? loadError.message : t("financeDashboard.loadError")); }
+    finally { if (!signal?.aborted) setIsLoading(false); }
+  }, [months, provider, t]);
+  useLiveLoad(loadData);
 
   const monthlyRows = useMemo(() => {
     const map = new Map<string, { month: string; cashIn: number; cashOut: number }>();

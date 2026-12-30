@@ -1,4 +1,5 @@
-import { ApiRequestError, requestApi } from "../../_lib/api-client";
+import { dataProvider } from "../../_lib/admin-data";
+import { ApiRequestError } from "../../_lib/api-client";
 import { type SupplierDocument, type SupplierDocumentLink } from "./supplier-documents";
 
 export const onboardingStatuses = ["notGenerated", "generated", "sent", "submitted", "completed"] as const;
@@ -51,13 +52,13 @@ export function onboardingError(error: unknown) {
 }
 
 export function generateSupplierLink(id: string) {
-  return requestApi<{ token: string; expiresAt: string }>(`/api/suppliers/${id}/onboarding/generate`, {
+  return dataProvider.request<{ token: string; expiresAt: string }>(`/api/suppliers/${id}/onboarding/generate`, {
     method: "POST", body: {}, invalidateCachePaths: "/api/suppliers",
   });
 }
 
 export function supplierOnboardingAction(id: string, action: "sent" | "approve", body: unknown) {
-  return requestApi(`/api/suppliers/${id}/onboarding/${action}`, {
+  return dataProvider.request(`/api/suppliers/${id}/onboarding/${action}`, {
     method: "POST", body, invalidateCachePaths: "/api/suppliers",
   });
 }

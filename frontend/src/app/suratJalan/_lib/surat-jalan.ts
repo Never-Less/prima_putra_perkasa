@@ -1,9 +1,7 @@
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider, fetchAdminList } from "../../_lib/admin-data";
 import { formatAppDate, parseAppDate, parseAppDateRangeEnd, parseAppDateRangeStart, toInputDateValue } from "../../_lib/date";
 import { decodeHtmlEntities } from "../../_lib/html-entities";
 import {
-  buildListQueryString,
-  normalizeServerPaginationMeta,
   type PaginationQueryState,
   type ServerListResult,
 } from "../../_lib/pagination";
@@ -104,21 +102,12 @@ type SuratJalanListResponse = {
   };
 };
 
-type SuratJalanResponse = {
-  suratJalan?: unknown;
-};
-
 type SuratJalanNoPoOptionsResponse = {
   noPoOptions?: unknown[];
 };
 
 type ResolveCustomerLabel = (customerId: string) => string;
 
-const suratJalanMutationCachePaths = [
-  "/api/surat-jalan",
-  "/api/invoices",
-  "/api/purchase-orders",
-];
 const suratJalanPrefillStorageKey = "ppp_surat_jalan_prefill";
 
 export const defaultSuratJalanFilter: SuratJalanFilter = {
@@ -369,19 +358,12 @@ function toNormalizedSuratJalanPayload(form: SuratJalanFormState) {
 }
 
 export async function fetchSuratJalanRows() {
-  const response = await requestApi<SuratJalanListResponse>("/api/surat-jalan");
-
-  if (!response || !Array.isArray(response.suratJalan)) {
-    return [];
-  }
-
-  return response.suratJalan
-    .map(toSuratJalanItem)
-    .filter((item): item is SuratJalanItem => Boolean(item));
+  const { data } = await dataProvider.getList("surat-jalan", {});
+  return data.map(toSuratJalanItem).filter((item): item is SuratJalanItem => Boolean(item));
 }
 
 export async function fetchSuratJalanNoPoOptions() {
-  const response = await requestApi<SuratJalanNoPoOptionsResponse>("/api/surat-jalan/no-po-options");
+  const response = await dataProvider.request<SuratJalanNoPoOptionsResponse>("/api/surat-jalan/no-po-options");
 
   if (!response || !Array.isArray(response.noPoOptions)) {
     return [];
@@ -393,37 +375,9 @@ export async function fetchSuratJalanNoPoOptions() {
 }
 
 export async function fetchSuratJalanList(
-  query: SuratJalanListQuery
+  query: SuratJalanListQuery, signal?: AbortSignal
 ): Promise<ServerListResult<SuratJalanItem>> {
-  const requestPath = `/api/surat-jalan${buildListQueryString({
-    noSuratJalan: query.noSuratJalan,
-    noPo: query.noPo,
-    namaBarang: query.namaBarang,
-    kodeDepartemen: query.kodeDepartemen,
-    idCustomer: query.idCustomer,
-    kendaraan: query.kendaraan,
-    tanggalDari: query.tanggalDari,
-    tanggalSampai: query.tanggalSampai,
-    page: query.page,
-    limit: query.limit,
-  })}`;
-  const response = await requestApi<SuratJalanListResponse>(requestPath);
-  const items = Array.isArray(response?.suratJalan)
-    ? response.suratJalan
-        .map(toSuratJalanItem)
-        .filter((item): item is SuratJalanItem => Boolean(item))
-    : [];
-  const pagination = normalizeServerPaginationMeta(response?.pagination, {
-    page: query.page,
-    limit: query.limit,
-  });
-  const totalRows = Number(response?.summary?.totalRows);
-
-  return {
-    items,
-    pagination,
-    totalRows: Number.isFinite(totalRows) && totalRows >= 0 ? totalRows : items.length,
-  };
+  return fetchAdminList("surat-jalan", query, toSuratJalanItem, signal);
 }
 
 export async function fetchSuratJalanById(id: string) {
@@ -433,8 +387,8 @@ export async function fetchSuratJalanById(id: string) {
     return null;
   }
 
-  const response = await requestApi<SuratJalanResponse>(`/api/surat-jalan/${suratJalanId}`);
-  return toSuratJalanItem(response?.suratJalan);
+  const { data } = await dataProvider.getOne("surat-jalan", { id: suratJalanId });
+  return toSuratJalanItem(data);
 }
 
 export async function fetchSuratJalanByNoPo(noPo: string) {
@@ -445,7 +399,7 @@ export async function fetchSuratJalanByNoPo(noPo: string) {
   }
 
   const requestPath = `/api/surat-jalan/by-no-po?noPo=${encodeURIComponent(suratJalanNoPo)}`;
-  const response = await requestApi<SuratJalanListResponse>(requestPath);
+  const response = await dataProvider.request<SuratJalanListResponse>(requestPath);
 
   if (!Array.isArray(response?.suratJalan)) {
     return [];
@@ -458,13 +412,10 @@ export async function fetchSuratJalanByNoPo(noPo: string) {
 
 export async function createSuratJalan(form: SuratJalanFormState) {
   const payload = toNormalizedSuratJalanPayload(form);
-  const response = await requestApi<SuratJalanResponse>("/api/surat-jalan", {
-    method: "POST",
-    body: payload,
-    invalidateCachePaths: suratJalanMutationCachePaths,
+  const { data } = await dataProvider.create("surat-jalan", {
+    data: payload,
   });
-
-  return toSuratJalanItem(response?.suratJalan);
+  return toSuratJalanItem(data);
 }
 
 export async function updateSuratJalan(
@@ -473,22 +424,16 @@ export async function updateSuratJalan(
   options: { continueOnValidationWarning?: boolean } = {}
 ) {
   const payload = toNormalizedSuratJalanPayload(form);
-  const response = await requestApi<SuratJalanResponse>(`/api/surat-jalan/${id}`, {
-    method: "PUT",
-    body: options.continueOnValidationWarning
+  const { data } = await dataProvider.update("surat-jalan", {
+    id, previousData: { id }, data: options.continueOnValidationWarning
       ? { ...payload, continueOnValidationWarning: true }
       : payload,
-    invalidateCachePaths: suratJalanMutationCachePaths,
   });
-
-  return toSuratJalanItem(response?.suratJalan);
+  return toSuratJalanItem(data);
 }
 
 export async function deleteSuratJalan(id: string) {
-  await requestApi(`/api/surat-jalan/${id}`, {
-    method: "DELETE",
-    invalidateCachePaths: suratJalanMutationCachePaths,
-  });
+  await dataProvider.delete("surat-jalan", { id });
 }
 
 export function formatTanggal(value: string, locale: Locale = "id") {

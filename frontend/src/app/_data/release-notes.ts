@@ -15,6 +15,38 @@ export type ReleaseNote = {
 // Urutkan dari rilis terbaru. Tambahkan satu entry pada setiap commit perubahan aplikasi.
 export const releaseNotes: ReleaseNote[] = [
   {
+    id: "2026-12-30-sales-order-filters",
+    version: "2026.12.30",
+    date: "2026-12-30",
+    title: "Filter Dokumen dan Pengaturan Tabel",
+    summary: "Pilih filter dan kolom yang dibutuhkan. Status proses Sales Order kini sama di tabel, form, ekspor, dan dashboard.",
+    sections: [
+      {
+        title: "Sales Order",
+        changes: [
+          "Filter SO berdasarkan tujuh status proses, rincian barang, syarat pembayaran, Surat Jalan, invoice, dan revisi.",
+          "Arsipkan satu atau beberapa SO dengan alasan yang wajib diisi.",
+          "Dashboard memuat 10 kartu pertama per status. Gunakan tombol Muat lebih banyak untuk melihat kartu berikutnya.",
+        ],
+      },
+      {
+        title: "Tabel dan formulir",
+        changes: [
+          "Tambahkan atau hapus filter sesuai kebutuhan, simpan kombinasi filter, dan atur urutan serta lebar kolom per akun di browser.",
+          "Pilih baris pada halaman aktif untuk diekspor ke CSV sesuai hak akses.",
+          "Tambahkan customer atau supplier langsung dari formulir transaksi yang mendukungnya.",
+        ],
+      },
+      {
+        title: "Navigasi dan pemuatan data",
+        changes: [
+          "Menu samping menyembunyikan Dashboard Penjualan, Dashboard Finance, dan Kas & Bank. Halamannya tetap tersedia melalui tautan langsung.",
+          "Indikator berputar menandai proses pemuatan. Daftar dan laporan keuangan tahunan menggunakan lebih sedikit permintaan data.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-10-19-supplier-address-status",
     version: "2026.10.19",
     date: "2026-10-19",

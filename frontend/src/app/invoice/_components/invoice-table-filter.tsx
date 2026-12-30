@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { ManagedTable } from "../../_components/managed-table";
+import { useViewPreference } from "../../_hooks/use-view-preference";
 import {
   ColumnSettingsMenu,
-  HiddenColumnStyles,
   ListSortControl,
   SortableHeader,
 } from "../../_components/list-view-header";
@@ -21,7 +22,8 @@ import {
 } from "../_lib/invoice";
 import { useI18n } from "../../_i18n/provider";
 import { useFilterDraft } from "../../_hooks/use-filter-draft";
-import { MobileFilterPanel } from "../../_components/mobile-filter-panel";
+import { lines, useColumnFormats, useDocumentColumns } from "../../_components/document-columns";
+import { CompactFilters } from "../../_components/compact-filters";
 
 type InvoiceTableFilterProps = {
   rows: InvoiceItem[];
@@ -80,12 +82,12 @@ export function InvoiceTableFilter({
   onPageSizeChange,
 }: InvoiceTableFilterProps) {
   const { locale, t } = useI18n();
-  const { draftFilter, updateDraftFilter, applyDraftFilter, resetDraftFilter } =
+  const { draftFilter, updateDraftFilter, removeDraftFilter, applyDraftFilter, resetDraftFilter } =
     useFilterDraft(filter, onFilterChange, onResetFilter);
   const filterPlaceholder = (fieldKey: string) => t(fieldKey);
   const paidLabel = t("invoice.status.paid");
   const unpaidLabel = t("invoice.status.unpaid");
-  const columns = useMemo(
+  const baseColumns = useMemo(
     () => [
       { key: "action", label: t("common.action"), index: 1, locked: true },
       { key: "noInvoice", label: t("field.noInvoice"), index: 2 },
@@ -103,21 +105,32 @@ export function InvoiceTableFilter({
     ],
     [t]
   );
-  const [hiddenColumns, setHiddenColumns] = useState<string[]>([
+  const [mobileTable] = useViewPreference("mobileTable", false);
+  const { money, term, yesNo } = useColumnFormats();
+  const { columns, hiddenColumns, setHiddenColumns } = useDocumentColumns(baseColumns, rows, [
+    ["sequence", t("view.sequence"), r => lines(r.barang.map(b => b.urutan))],
+    ["namaBarang", t("field.namaBarang"), r => lines(r.barang.map(b => b.namaBarang))],
+    ["spec", t("field.spesifikasi"), r => lines(r.barang.map(b => b.spesifikasi))],
+    ["qty", t("view.qty"), r => lines(r.barang.map(b => b.kuantitas))],
+    ["unit", t("field.unit"), r => lines(r.barang.map(b => b.unit))],
+    ["price", t("view.price"), r => lines(r.barang.map(b => money(b.hargaSatuan)))],
+    ["amount", t("view.amount"), r => lines(r.barang.map(b => money(b.jumlah)))],
+    ["paymentTerm", t("field.paymentTerm"), r => term(r.paymentTerm)],
+    ["ppn", t("field.isPpn"), r => yesNo(r.isPpn)],
+    ["rate", t("view.rate"), r => r.ppnRate + "%"],
+    ["manualPo", t("view.manualPo"), r => lines(r.barang.map(b => b.noPoManual))],
+    ["source", t("view.source"), r => lines(r.barang.map(b => b.sources.map(s => [s.noPo, s.noSuratJalan, s.kuantitas].join(" · ")).join(", ")))],
+  ], [
     "noSuratJalan",
     "barang",
     "subtotal",
     "ppnAmount",
     "tanggalBayar",
   ]);
-  const hiddenColumnIndexes = columns
-    .filter((column) => hiddenColumns.includes(column.key))
-    .map((column) => column.index);
   const isColumnVisible = (key: string) => !hiddenColumns.includes(key);
 
   return (
     <section className="ppp-list-view ppp-invoice-list space-y-4 rounded-xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-      <HiddenColumnStyles scopeClassName="ppp-invoice-list" hiddenColumnIndexes={hiddenColumnIndexes} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{t("invoice.table.title")}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -140,140 +153,112 @@ export function InvoiceTableFilter({
       </div>
 
       <form onSubmit={applyDraftFilter}>
-        <MobileFilterPanel label={t("common.filterByField")} labelClassName="text-slate-500 dark:text-slate-400">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.noInvoice")}
-            <DebouncedFilterInput
-              value={draftFilter.noInvoice}
-              onValueChange={(value) => updateDraftFilter("noInvoice", value)}
-              placeholder={filterPlaceholder("field.noInvoice")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.noPo")}
-            <DebouncedFilterInput
-              value={draftFilter.noPo}
-              onValueChange={(value) => updateDraftFilter("noPo", value)}
-              placeholder={filterPlaceholder("field.noPo")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.noSuratJalan")}
-            <DebouncedFilterInput
-              value={draftFilter.noSuratJalan}
-              onValueChange={(value) => updateDraftFilter("noSuratJalan", value)}
-              placeholder={filterPlaceholder("field.noSuratJalan")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.namaBarang")}
-            <DebouncedFilterInput
-              value={draftFilter.namaBarang}
-              onValueChange={(value) => updateDraftFilter("namaBarang", value)}
-              placeholder={filterPlaceholder("field.namaBarang")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.namaCustomer")}
-            <DebouncedFilterInput
-              value={draftFilter.idCustomer}
-              onValueChange={(value) => updateDraftFilter("idCustomer", value)}
-              placeholder={filterPlaceholder("field.namaCustomer")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.isPpn")}
-            <select
-              value={draftFilter.isPpn}
-              onChange={(event) =>
-                updateDraftFilter("isPpn", event.target.value as InvoiceFilter["isPpn"])
-              }
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <option value="">{t("common.all")}</option>
-              <option value="true">{t("common.true")}</option>
-              <option value="false">{t("common.false")}</option>
-            </select>
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.isPaid")}
-            <select
-              value={draftFilter.isPaid}
-              onChange={(event) =>
-                updateDraftFilter("isPaid", event.target.value as InvoiceFilter["isPaid"])
-              }
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <option value="">{t("common.all")}</option>
-              <option value="true">{paidLabel}</option>
-              <option value="false">{unpaidLabel}</option>
-            </select>
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalBayarDari")}
-            <AppDateInput
-              value={draftFilter.tanggalBayarDari}
-              onValueChange={(value) => updateDraftFilter("tanggalBayarDari", value)}
-              placeholder={t("common.filter.after", { field: t("field.tanggalBayar") })}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalBayarSampai")}
-            <AppDateInput
-              value={draftFilter.tanggalBayarSampai}
-              onValueChange={(value) => updateDraftFilter("tanggalBayarSampai", value)}
-              placeholder={t("common.filter.before", { field: t("field.tanggalBayar") })}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalDari")}
-            <AppDateInput
-              value={draftFilter.tanggalDari}
-              onValueChange={(value) => updateDraftFilter("tanggalDari", value)}
-              placeholder={t("common.filter.after", { field: t("field.tanggal") })}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalSampai")}
-            <AppDateInput
-              value={draftFilter.tanggalSampai}
-              onValueChange={(value) => updateDraftFilter("tanggalSampai", value)}
-              placeholder={t("common.filter.before", { field: t("field.tanggal") })}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-        </div>
-        <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={resetDraftFilter} className="border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-            {t("common.resetFilter")}
-          </button>
-          <button type="submit" className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 dark:bg-sky-500 dark:text-slate-950">
-            {t("common.applyFilter")}
-          </button>
-        </div>
-        </MobileFilterPanel>
+        <CompactFilters applied={filter} draft={draftFilter} onReset={resetDraftFilter}
+          onRemove={removeDraftFilter}
+          fields={[
+            { key: "noInvoice", label: t("field.noInvoice"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.noInvoice}
+                onValueChange={(value) => updateDraftFilter("noInvoice", value)}
+                placeholder={filterPlaceholder("field.noInvoice")}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "noPo", label: t("field.noPo"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.noPo}
+                onValueChange={(value) => updateDraftFilter("noPo", value)}
+                placeholder={filterPlaceholder("field.noPo")}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "noSuratJalan", label: t("field.noSuratJalan"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.noSuratJalan}
+                onValueChange={(value) => updateDraftFilter("noSuratJalan", value)}
+                placeholder={filterPlaceholder("field.noSuratJalan")}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "namaBarang", label: t("field.namaBarang"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.namaBarang}
+                onValueChange={(value) => updateDraftFilter("namaBarang", value)}
+                placeholder={filterPlaceholder("field.namaBarang")}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "idCustomer", label: t("field.namaCustomer"), input: (
+              <DebouncedFilterInput
+                value={draftFilter.idCustomer}
+                onValueChange={(value) => updateDraftFilter("idCustomer", value)}
+                placeholder={filterPlaceholder("field.namaCustomer")}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "isPpn", label: t("field.isPpn"), input: (
+              <select
+                value={draftFilter.isPpn}
+                onChange={(event) =>
+                  updateDraftFilter("isPpn", event.target.value as InvoiceFilter["isPpn"])
+                }
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              >
+                <option value="">{t("common.all")}</option>
+                <option value="true">{t("common.true")}</option>
+                <option value="false">{t("common.false")}</option>
+              </select>
+            ) },
+            { key: "isPaid", label: t("field.isPaid"), input: (
+              <select
+                value={draftFilter.isPaid}
+                onChange={(event) =>
+                  updateDraftFilter("isPaid", event.target.value as InvoiceFilter["isPaid"])
+                }
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              >
+                <option value="">{t("common.all")}</option>
+                <option value="true">{paidLabel}</option>
+                <option value="false">{unpaidLabel}</option>
+              </select>
+            ) },
+            { key: "tanggalBayarDari", label: t("field.tanggalBayarDari"), input: (
+              <AppDateInput
+                value={draftFilter.tanggalBayarDari}
+                onValueChange={(value) => updateDraftFilter("tanggalBayarDari", value)}
+                placeholder={t("common.filter.after", { field: t("field.tanggalBayar") })}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "tanggalBayarSampai", label: t("field.tanggalBayarSampai"), input: (
+              <AppDateInput
+                value={draftFilter.tanggalBayarSampai}
+                onValueChange={(value) => updateDraftFilter("tanggalBayarSampai", value)}
+                placeholder={t("common.filter.before", { field: t("field.tanggalBayar") })}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "tanggalDari", label: t("field.tanggalDari"), input: (
+              <AppDateInput
+                value={draftFilter.tanggalDari}
+                onValueChange={(value) => updateDraftFilter("tanggalDari", value)}
+                placeholder={t("common.filter.after", { field: t("field.tanggal") })}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+            { key: "tanggalSampai", label: t("field.tanggalSampai"), input: (
+              <AppDateInput
+                value={draftFilter.tanggalSampai}
+                onValueChange={(value) => updateDraftFilter("tanggalSampai", value)}
+                placeholder={t("common.filter.before", { field: t("field.tanggal") })}
+                className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
+              />
+            ) },
+          ]}
+        />
       </form>
 
-      <div className="space-y-3 md:hidden">
+      <div className={mobileTable ? "hidden" : "space-y-3 md:hidden"}>
         {rows.length === 0 ? (
           <div className="rounded-xl border border-sky-200 bg-white px-4 py-5 text-center text-sm text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
             {t("common.noData")}
@@ -381,10 +366,10 @@ export function InvoiceTableFilter({
         )}
       </div>
 
-      <div className="hidden md:block">
+      <div className={mobileTable ? "block" : "hidden md:block"}>
         <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1120px] table-fixed text-sm">
+            <ManagedTable columns={columns} rows={rows} hidden={hiddenColumns} className="w-full min-w-[1120px] table-fixed text-sm">
               <colgroup>
                 <col style={{ width: "100px" }} />
                 <col style={{ width: "130px" }} />
@@ -505,7 +490,7 @@ export function InvoiceTableFilter({
                   })
                 )}
               </tbody>
-            </table>
+            </ManagedTable>
           </div>
         </div>
       </div>

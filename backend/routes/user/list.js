@@ -3,7 +3,7 @@ const express = require("express");
 const { User, ALLOWED_ROLES } = require("../../models/User");
 const { sanitizeUser } = require("./sanitize-user");
 const {
-  buildPaginationMeta,
+  listIdFilter, buildPaginationMeta,
   buildSearchRegex,
   parsePositiveInt,
 } = require("../../utils/list-pagination");
@@ -13,7 +13,7 @@ const router = express.Router();
 
 router.get("/", async (req, res) => {
   try {
-    const query = {};
+    const query = listIdFilter(req.query.ids);
     const usernameRegex = buildSearchRegex(req.query.username);
     const role = normalizeRole(req.query.role);
     const hasPagination =

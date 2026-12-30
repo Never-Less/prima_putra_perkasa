@@ -6,7 +6,7 @@ const { SuratJalan } = require("../../models/SuratJalan");
 const { sanitizeSuratJalan } = require("./sanitize-surat-jalan");
 const { buildSalesOrderWorkflow } = require("../../utils/sales-order-workflow");
 const {
-  buildPaginationMeta,
+  listIdFilter, buildPaginationMeta,
   buildSearchRegex,
   parsePositiveInt,
 } = require("../../utils/list-pagination");
@@ -15,7 +15,7 @@ const router = express.Router();
 
 router.get("/", async (req, res) => {
   try {
-    const query = {};
+    const query = listIdFilter(req.query.ids);
     const andConditions = [];
     const noSuratJalanRegex = buildSearchRegex(req.query.noSuratJalan);
     const noPoRegex = buildSearchRegex(req.query.noPo);

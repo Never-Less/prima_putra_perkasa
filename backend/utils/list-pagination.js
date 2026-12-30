@@ -35,7 +35,17 @@ function buildPaginationMeta(totalItems, page, limit) {
   };
 }
 
+function listIdFilter(ids) {
+  if (ids === undefined) return {};
+  const values = typeof ids === "string" ? ids.split(",") : [];
+  if (values.length > 100 || values.some(id => !/^[a-f0-9]{24}$/i.test(id))) {
+    return { _id: { $in: [] } };
+  }
+  return { _id: { $in: values } };
+}
+
 module.exports = {
+  listIdFilter,
   buildPaginationMeta,
   buildSearchRegex,
   parsePositiveInt,

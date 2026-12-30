@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "../../_components/api-loading-state";
 import { useState } from "react";
 import { useI18n } from "../../_i18n/provider";
 import { ConfirmationModal } from "../../_components/confirmation-modal";
@@ -97,7 +98,7 @@ export function SupplierOnboardingPanel({ item, onChanged, onCompleted }: {
           <label className="text-sm">{t("field.hutang")}<select className="erp-field mt-1 w-full" value={String(hutang)} onChange={(event) => setHutang(event.target.value === "true")}><option value="false">{t("common.false")}</option><option value="true">{t("common.true")}</option></select></label>
           <label className="text-sm">{t("field.lamaHutang")}<input className="erp-field mt-1 w-full" type="number" min={1} step={1} required={hutang} disabled={!hutang} value={hutang ? lamaHutang : ""} onChange={(event) => setLamaHutang(event.target.value)} /></label>
         </div>
-        <button type="submit" disabled={busy} className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{t(busy ? "common.loading" : "supplierOnboarding.approve")}</button>
+        <button type="submit" disabled={busy} className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{busy ? <LoadingLabel /> : t("supplierOnboarding.approve")}</button>
       </form> : null}
       {error ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p> : null}
       {notice ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{notice}</p> : null}

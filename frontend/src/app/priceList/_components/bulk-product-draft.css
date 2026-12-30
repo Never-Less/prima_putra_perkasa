@@ -91,9 +91,6 @@
 .price_result_image { width: 44px; height: 44px; object-fit: contain; border: 1px solid var(--border); border-radius: 7px; background: var(--image-bg); padding: 3px; }
 .bulk_empty_state { display: flex; min-height: 180px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: var(--muted); font-size: 12px; }
 .bulk_empty_state svg { width: 26px; height: 26px; }
-.bulk_spinner { animation: bulk-spin 1s linear infinite; }
-@keyframes bulk-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .bulk_spinner { animation: none; } }
 
 .bulk_context_menu {
   position: fixed;

@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, Info, LoaderCircle } from "lucide-react";
+import { LoadingSpinner } from "./api-loading-state";
+import { AlertTriangle, Info } from "lucide-react";
 import { useEffect, useId, type ReactNode } from "react";
 import { useDialogFocus } from "../_hooks/use-dialog-focus";
 
@@ -108,7 +109,7 @@ export function ConfirmationModal({
             disabled={isLoading || confirmDisabled}
             className={`erp-button w-full sm:w-auto ${confirmButtonClassName}`}
           >
-            {isLoading ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" /> : null}
+            {isLoading ? <LoadingSpinner /> : null}
             {confirmLabel}
           </button>
         </div>
