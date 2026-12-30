@@ -22,6 +22,7 @@ Panduan untuk agent yang bekerja di repository `prima_putra_perkasa`.
 - Jangan membuat file `.env` berisi secret ke git.
 - Gunakan `.env.example` untuk dokumentasi variabel environment.
 - Buat perubahan sekecil mungkin dan relevan dengan request user.
+- Saat meninjau perubahan kode, ikuti [CODE_REVIEW.md](./CODE_REVIEW.md) untuk mengenali duplikasi dan menilai perulangan yang dapat disederhanakan.
 
 ## Backend Standards
 

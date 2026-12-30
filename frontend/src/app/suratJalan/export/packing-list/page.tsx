@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PackingListSelectionTable } from "../../_components/packing-list-selection-table";
+import { useExportTableTextSize } from "../../../_components/export-table-text-size";
 import { ApiLoadingState } from "../../../_components/api-loading-state";
 import { useI18n } from "../../../_i18n/provider";
 import { usePageTitle } from "../../../_hooks/use-page-title";
@@ -20,6 +21,7 @@ type PackingData = {
 
 export default function PackingListPage() {
   const { t, locale } = useI18n();
+  const { textSize, textSizeControl } = useExportTableTextSize();
   const router = useRouter();
   const searchParams = useSearchParams();
   const idsKey = Array.from(new Set((searchParams.get("packingIds") || "").split(",").filter(Boolean))).join(",");
@@ -94,6 +96,7 @@ export default function PackingListPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="erp-button" onClick={backToList}>{t("packingList.back")}</button>
+            {textSizeControl}
             <button type="button" className="erp-button erp-button-primary" disabled={!canPrint} onClick={() => void printDocumentWhenFontsReady()}>
               {t("packingList.print")}
             </button>
@@ -111,7 +114,7 @@ export default function PackingListPage() {
       </div>
 
       {canPrint ? (
-        <article className="packing-list-document mx-auto max-w-[192mm] bg-white p-3 text-black shadow-sm print:max-w-none print:p-0 print:shadow-none">
+        <article data-export-table-size={textSize} className="packing-list-document mx-auto max-w-[192mm] bg-white p-3 text-black shadow-sm print:max-w-none print:p-0 print:shadow-none">
           <header className="mb-2 border-b border-black pb-2">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <h2 className="text-base font-bold">{t("packingList.title")}</h2>

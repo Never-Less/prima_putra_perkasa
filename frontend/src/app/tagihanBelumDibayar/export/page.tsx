@@ -4,6 +4,7 @@ import { usePageTitle } from "../../_hooks/use-page-title";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useExportTableTextSize } from "../../_components/export-table-text-size";
 import { ApiLoadingState } from "../../_components/api-loading-state";
 import { ExportCurrencyValue } from "../../_components/export-currency-value";
 import { useI18n } from "../../_i18n/provider";
@@ -75,6 +76,7 @@ function formatMonthLabel(value: string, locale: "id" | "en") {
 
 export default function OutstandingExportPage() {
   const { locale, t } = useI18n();
+  const { textSize, textSizeControl } = useExportTableTextSize();
   const router = useRouter();
   const searchParams = useSearchParams();
   const year = String(searchParams.get("year") || "").trim();
@@ -216,14 +218,15 @@ export default function OutstandingExportPage() {
         }
       `}</style>
 
-      <main className="export-normal-weight min-h-screen bg-slate-100 px-4 py-4 print:bg-white print:px-0 print:py-0">
+      <main data-export-table-size={textSize} className="export-normal-weight min-h-screen bg-slate-100 px-4 py-4 print:bg-white print:px-0 print:py-0">
         <div className="mx-auto max-w-[1000px] space-y-4 print:max-w-none">
           <header className="sticky top-0 z-50 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur print:hidden">
             <div>
               <h1 className="text-xl text-slate-900">{t("outstanding.exportPage.title")}</h1>
               <p className="mt-1 text-sm text-slate-600">{t("outstanding.exportPage.description")}</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {textSizeControl}
               <button type="button" onClick={() => window.print()} className="rounded-lg bg-sky-700 px-4 py-2 text-sm text-white hover:bg-sky-600">
                 {t("common.print")}
               </button>
@@ -254,21 +257,24 @@ export default function OutstandingExportPage() {
                   {t("outstanding.exportPage.empty")}
                 </p>
               ) : (
-                <div className="mt-7 space-y-7">
+                <div className="mt-7 space-y-7 print:space-y-2">
                   {customerGroups.map((customerGroup) => (
-                    <section key={customerGroup.key} className="space-y-5">
+                    <section key={customerGroup.key} className="space-y-5 print:space-y-1">
                       {isAllCustomers ? (
-                        <h3 className="border-b-2 border-slate-700 pb-2 text-base font-semibold uppercase">
+                        <h3 className="border-b-2 border-slate-700 pb-2 text-base font-semibold uppercase print:break-after-avoid">
                           {customerGroup.customerName}
                         </h3>
                       ) : null}
 
-                      {customerGroup.monthlyGroups.map((group) => (
-                        <section key={`${customerGroup.key}-${group.key}`} className="break-inside-avoid">
-                          <h4 className="mb-2 text-sm font-semibold uppercase">
+                      {customerGroup.monthlyGroups.map((group, monthIndex) => (
+                        <section
+                          key={`${customerGroup.key}-${group.key}`}
+                          className={monthIndex > 0 ? "print:pt-3" : undefined}
+                        >
+                          <h4 className="mb-2 text-sm font-semibold uppercase print:mb-0 print:break-after-avoid">
                             {formatMonthLabel(group.key, locale)}
                           </h4>
-                          <table className="w-full table-fixed border-collapse text-sm">
+                          <table className="w-full table-fixed border-collapse text-sm [&_td]:py-1 [&_th]:py-1">
                             <colgroup>
                               <col style={{ width: "26%" }} />
                               <col style={{ width: "34%" }} />
@@ -276,28 +282,28 @@ export default function OutstandingExportPage() {
                             </colgroup>
                             <thead>
                               <tr className="bg-slate-100 print:bg-transparent">
-                                <th className="border border-slate-400 px-3 py-2 text-left">{t("field.tanggalInvoice")}</th>
-                                <th className="border border-slate-400 px-3 py-2 text-left">{t("field.noInvoice")}</th>
-                                <th className="border border-slate-400 px-3 py-2 text-right">{t("field.jumlah")}</th>
+                                <th className="border border-slate-400 px-3 text-left">{t("field.tanggalInvoice")}</th>
+                                <th className="border border-slate-400 px-3 text-left">{t("field.noInvoice")}</th>
+                                <th className="border border-slate-400 px-3 text-right">{t("field.jumlah")}</th>
                               </tr>
                             </thead>
                             <tbody>
                               {group.rows.map((row) => (
-                                <tr key={row.id}>
-                                  <td className="border border-slate-400 px-3 py-2">{formatTanggal(row.tanggal, locale)}</td>
-                                  <td className="border border-slate-400 px-3 py-2">{row.noInvoice || "-"}</td>
-                                  <td className="border border-slate-400 px-3 py-2">
+                                <tr key={row.id} className="print:break-inside-avoid print:last:break-after-avoid">
+                                  <td className="border border-slate-400 px-3">{formatTanggal(row.tanggal, locale)}</td>
+                                  <td className="border border-slate-400 px-3">{row.noInvoice || "-"}</td>
+                                  <td className="border border-slate-400 px-3">
                                     <ExportCurrencyValue value={row.grandTotal} locale={locale} />
                                   </td>
                                 </tr>
                               ))}
                             </tbody>
-                            <tfoot>
+                            <tfoot className="print:table-row-group">
                               <tr>
-                                <td colSpan={2} className="border border-slate-400 px-3 py-2 text-right font-semibold">
+                                <td colSpan={2} className="border border-slate-400 px-3 text-right font-semibold">
                                   {t("outstanding.exportPage.monthTotal")}
                                 </td>
-                                <td className="border border-slate-400 px-3 py-2 font-semibold">
+                                <td className="border border-slate-400 px-3 font-semibold">
                                   <ExportCurrencyValue value={group.total} locale={locale} />
                                 </td>
                               </tr>
