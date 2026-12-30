@@ -47,6 +47,59 @@ export const releaseNotes: ReleaseNote[] = [
     ],
   },
   {
+    id: "2026-12-11-outstanding-report-print-layout",
+    version: "2026.12.11",
+    date: "2026-12-11",
+    title: "Tabel Laporan Piutang Lebih Ringkas",
+    summary: "Saat laporan dicetak atau disimpan sebagai PDF, tabel bulan berikutnya dapat dimulai di sisa ruang halaman dengan jarak pemisah antarbulan.",
+    sections: [
+      {
+        title: "Laporan Piutang",
+        changes: [
+          "Sel tabel lebih pendek sehingga lebih banyak baris invoice muat dalam satu halaman. Ukuran teks tetap mengikuti pilihan pratinjau.",
+          "Jika tabel berlanjut ke halaman berikutnya, setiap baris invoice tetap utuh dan total bulanan hanya muncul di akhir tabel.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-07-export-table-text-size",
+    version: "2026.12.07",
+    date: "2026-12-07",
+    title: "Ukuran Teks Isi Tabel pada Dokumen dan Laporan",
+    summary: "Ukuran teks isi tabel kini dapat dipilih saat melihat pratinjau, mencetak dokumen, atau menyimpannya sebagai PDF.",
+    sections: [
+      {
+        title: "Pratinjau dan Cetak",
+        changes: [
+          "Standar memakai ukuran asli setiap template. Kecil mengurangi ukuran teks sebesar 2 px dan Besar menambahnya sebesar 2 px.",
+        ],
+      },
+      {
+        title: "Invoice dan Surat Jalan",
+        changes: [
+          "Pembagian halaman dihitung ulang saat ukuran teks berubah agar baris barang mendapat ruang sesuai kebutuhan.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-07-invoice-print-pagination",
+    version: "2026.12.07",
+    date: "2026-12-07",
+    title: "Perbaikan Pemisahan Halaman Invoice",
+    summary: "Nama barang yang terdiri dari beberapa baris tetap terbaca saat dicetak di dekat batas halaman.",
+    sections: [
+      {
+        title: "Export Invoice",
+        changes: [
+          "Pratinjau dan hasil cetak memakai tata letak yang sama untuk invoice standar dan Meiloon.",
+          "Jika ruang tersisa terlalu sempit, baris barang dipindahkan utuh ke halaman berikutnya dengan memperhitungkan ruang untuk ringkasan pembayaran.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-10-19-supplier-address-status",
     version: "2026.10.19",
     date: "2026-10-19",
