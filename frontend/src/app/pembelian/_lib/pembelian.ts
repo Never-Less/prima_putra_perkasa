@@ -1,4 +1,4 @@
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider, fetchAdminList } from "../../_lib/admin-data";
 import {
   formatAppDate,
   parseAppDate,
@@ -7,8 +7,6 @@ import {
   toInputDateValue,
 } from "../../_lib/date";
 import {
-  buildListQueryString,
-  normalizeServerPaginationMeta,
   type PaginationQueryState,
   type ServerListResult,
 } from "../../_lib/pagination";
@@ -87,19 +85,6 @@ export type PembelianPrefillPayload = {
   nilaiNota?: number;
 };
 
-type PembelianListResponse = {
-  pembelians?: unknown[];
-  pagination?: unknown;
-  summary?: {
-    totalRows?: unknown;
-    totalGroups?: unknown;
-  };
-};
-
-type PembelianResponse = {
-  pembelian?: unknown;
-};
-
 type ResolveInvoiceLabel = (invoiceId: string) => string;
 
 export const pembelianStockInvoiceId = "__pembelian_stock__";
@@ -120,7 +105,6 @@ export const defaultPembelianFilter: PembelianFilter = {
 };
 
 const pembelianPrefillStorageKey = "ppp_pembelian_prefill";
-const pembelianMutationCachePaths = ["/api/pembelian", "/api/laporan-keuangan"];
 
 function toText(value: unknown) {
   if (typeof value === "string") {
@@ -331,53 +315,14 @@ function toPembelianPrefillPayload(value: unknown): PembelianPrefillPayload | nu
 }
 
 export async function fetchPembelianRows() {
-  const response = await requestApi<PembelianListResponse>("/api/pembelian");
-
-  if (!response || !Array.isArray(response.pembelians)) {
-    return [];
-  }
-
-  return response.pembelians
-    .map(toPembelianItem)
-    .filter((item): item is PembelianItem => Boolean(item));
+  const { data } = await dataProvider.getList("pembelian", {});
+  return data.map(toPembelianItem).filter((item): item is PembelianItem => Boolean(item));
 }
 
 export async function fetchPembelianList(
-  query: PembelianListQuery
+  query: PembelianListQuery, signal?: AbortSignal
 ): Promise<ServerListResult<PembelianItem>> {
-  const requestPath = `/api/pembelian${buildListQueryString({
-    namaSupplier: query.namaSupplier,
-    noNota: query.noNota,
-    noInvoice: query.noInvoice,
-    hutang: query.hutang,
-    statusPembayaran: query.statusPembayaran,
-    ppn: query.ppn,
-    tanggalNotaDari: query.tanggalNotaDari,
-    tanggalNotaSampai: query.tanggalNotaSampai,
-    tanggalBayarDari: query.tanggalBayarDari,
-    tanggalBayarSampai: query.tanggalBayarSampai,
-    nilaiNotaMin: query.nilaiNotaMin,
-    nilaiNotaMax: query.nilaiNotaMax,
-    page: query.page,
-    limit: query.limit,
-  })}`;
-  const response = await requestApi<PembelianListResponse>(requestPath);
-  const items = Array.isArray(response?.pembelians)
-    ? response.pembelians
-        .map(toPembelianItem)
-        .filter((item): item is PembelianItem => Boolean(item))
-    : [];
-  const pagination = normalizeServerPaginationMeta(response?.pagination, {
-    page: query.page,
-    limit: query.limit,
-  });
-  const totalRows = Number(response?.summary?.totalRows);
-
-  return {
-    items,
-    pagination,
-    totalRows: Number.isFinite(totalRows) && totalRows >= 0 ? totalRows : items.length,
-  };
+  return fetchAdminList("pembelian", query, toPembelianItem, signal);
 }
 
 export async function fetchPembelianById(id: string) {
@@ -387,37 +332,28 @@ export async function fetchPembelianById(id: string) {
     return null;
   }
 
-  const response = await requestApi<PembelianResponse>(`/api/pembelian/${pembelianId}`);
-  return toPembelianItem(response?.pembelian);
+  const { data } = await dataProvider.getOne("pembelian", { id: pembelianId });
+  return toPembelianItem(data);
 }
 
 export async function createPembelian(form: PembelianFormState) {
   const payload = toNormalizedPembelianPayload(form);
-  const response = await requestApi<PembelianResponse>("/api/pembelian", {
-    method: "POST",
-    body: payload,
-    invalidateCachePaths: pembelianMutationCachePaths,
+  const { data } = await dataProvider.create("pembelian", {
+    data: payload,
   });
-
-  return toPembelianItem(response?.pembelian);
+  return toPembelianItem(data);
 }
 
 export async function updatePembelian(id: string, form: PembelianFormState) {
   const payload = toNormalizedPembelianPayload(form);
-  const response = await requestApi<PembelianResponse>(`/api/pembelian/${id}`, {
-    method: "PUT",
-    body: payload,
-    invalidateCachePaths: pembelianMutationCachePaths,
+  const { data } = await dataProvider.update("pembelian", {
+    id, previousData: { id }, data: payload,
   });
-
-  return toPembelianItem(response?.pembelian);
+  return toPembelianItem(data);
 }
 
 export async function deletePembelian(id: string) {
-  await requestApi(`/api/pembelian/${id}`, {
-    method: "DELETE",
-    invalidateCachePaths: pembelianMutationCachePaths,
-  });
+  await dataProvider.delete("pembelian", { id });
 }
 
 export function formatTanggal(value: string | null, locale: Locale = "id") {

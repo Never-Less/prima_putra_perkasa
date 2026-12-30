@@ -10,35 +10,13 @@ import { ExportCurrencyValue } from "../../_components/export-currency-value";
 import { ApiRequestError } from "../../_lib/api-client";
 import { useI18n } from "../../_i18n/provider";
 import {
-  defaultPurchaseOrderFilter,
+  orderFilters,
+  readOrderFilters,
   fetchPurchaseOrderExportRows,
   fetchPurchaseOrderOptions,
   formatTanggal,
-  type PurchaseOrderFilter,
   type PurchaseOrderItem,
 } from "../_lib/purchase-order";
-
-function toSearchFilter(searchParams: URLSearchParams): PurchaseOrderFilter {
-  const workflowStatus = String(searchParams.get("workflowStatus") || "").trim();
-
-  return {
-    ...defaultPurchaseOrderFilter,
-    noPo: String(searchParams.get("noPo") || "").trim(),
-    workflowStatus:
-      workflowStatus === "withoutSuratJalan" || workflowStatus === "readyForInvoice"
-        ? workflowStatus
-        : "",
-    namaCustomer: String(searchParams.get("namaCustomer") || "").trim(),
-    namaBarang: String(searchParams.get("namaBarang") || "").trim(),
-    noInvoice: String(searchParams.get("noInvoice") || "").trim(),
-    tanggalPoDari: String(searchParams.get("tanggalPoDari") || "").trim(),
-    tanggalPoSampai: String(searchParams.get("tanggalPoSampai") || "").trim(),
-    tanggalInvoiceDari: String(searchParams.get("tanggalInvoiceDari") || "").trim(),
-    tanggalInvoiceSampai: String(searchParams.get("tanggalInvoiceSampai") || "").trim(),
-    nominalPoMin: String(searchParams.get("nominalPoMin") || "").trim(),
-    nominalPoMax: String(searchParams.get("nominalPoMax") || "").trim(),
-  };
-}
 
 export default function PurchaseOrderExportPage() {
   const { locale, t } = useI18n();
@@ -51,27 +29,13 @@ export default function PurchaseOrderExportPage() {
   const [customerLabelMap, setCustomerLabelMap] = useState<Map<string, string>>(new Map());
   const [invoiceLabelMap, setInvoiceLabelMap] = useState<Map<string, string>>(new Map());
 
-  const filter = useMemo(() => toSearchFilter(searchParams), [searchParams]);
-  const activeFilterEntries = useMemo(() => {
-    return [
-      ["field.noPo", filter.noPo],
-      [
-        "field.workflowStatus",
-        filter.workflowStatus
-          ? t(`purchaseOrder.workflowStatus.${filter.workflowStatus}`)
-          : "",
-      ],
-      ["field.namaCustomer", filter.namaCustomer],
-      ["field.namaBarang", filter.namaBarang],
-      ["field.noInvoice", filter.noInvoice],
-      ["field.tanggalPoDari", filter.tanggalPoDari],
-      ["field.tanggalPoSampai", filter.tanggalPoSampai],
-      ["field.tanggalInvoiceDari", filter.tanggalInvoiceDari],
-      ["field.tanggalInvoiceSampai", filter.tanggalInvoiceSampai],
-      ["field.nominalPoMin", filter.nominalPoMin],
-      ["field.nominalPoMax", filter.nominalPoMax],
-    ].filter((entry) => Boolean(String(entry[1] || "").trim()));
-  }, [filter, t]);
+  const filter = useMemo(() => readOrderFilters(searchParams), [searchParams]);
+  const activeFilterEntries = useMemo(() => orderFilters.flatMap(([key, { label, choices }]) => {
+    const value = filter[key];
+    if (!value) return [];
+    const choice = choices?.find(([id]) => id === value);
+    return [[label, choice ? t(choice[1]) : value]];
+  }), [filter, t]);
 
   usePageTitle("purchaseOrder.exportPage.title");
 
@@ -219,6 +183,7 @@ export default function PurchaseOrderExportPage() {
                         <col style={{ width: "11%" }} />
                         <col style={{ width: "12%" }} />
                         <col style={{ width: "13%" }} />
+                        <col style={{ width: "16%" }} />
                       </colgroup>
                       <thead className="bg-slate-100">
                         <tr>
@@ -228,6 +193,7 @@ export default function PurchaseOrderExportPage() {
                           <th className="border border-slate-300 px-3 py-2 text-left print:px-2 print:py-1.5">{t("field.nominalPo")}</th>
                           <th className="border border-slate-300 px-3 py-2 text-left print:px-2 print:py-1.5">{t("field.tanggalInvoice")}</th>
                           <th className="border border-slate-300 px-3 py-2 text-left print:px-2 print:py-1.5">{t("field.noInvoice")}</th>
+                          <th className="border border-slate-300 px-2 py-2 text-left">{t("field.workflowStatus")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -235,7 +201,7 @@ export default function PurchaseOrderExportPage() {
                           const customerLabel =
                             customerLabelMap.get(row.namaCustomer) || row.namaCustomer || "-";
                           const invoiceLabel =
-                            invoiceLabelMap.get(row.noInvoice) || row.noInvoice || "-";
+                            row.workflow?.invoices.map(item => item.number).join(", ") || invoiceLabelMap.get(row.noInvoice) || row.noInvoice || "-";
                           return (
                             <tr key={row.id} className={index % 2 ? "bg-slate-50" : "bg-white"}>
                               <td className="truncate border border-slate-300 px-3 py-2 align-top print:px-2 print:py-1.5" title={row.noPo || "-"}>
@@ -251,11 +217,12 @@ export default function PurchaseOrderExportPage() {
                                 <ExportCurrencyValue value={row.nominalPo} locale={locale} />
                               </td>
                               <td className="truncate border border-slate-300 px-3 py-2 align-top print:px-2 print:py-1.5">
-                                {formatTanggal(row.tanggalInvoice, locale)}
+                                {row.workflow?.invoices.map(item => formatTanggal(item.date, locale)).join(", ") || formatTanggal(row.tanggalInvoice, locale)}
                               </td>
                               <td className="truncate border border-slate-300 px-3 py-2 align-top print:px-2 print:py-1.5" title={invoiceLabel}>
                                 {invoiceLabel}
                               </td>
+                              <td className="border border-slate-300 px-2 py-2 align-top">{t("salesOrderDashboard.status." + (row.workflow?.status || "toDeliver"))}</td>
                             </tr>
                           );
                         })}

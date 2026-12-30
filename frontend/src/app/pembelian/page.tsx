@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../_components/api-loading-state";
@@ -153,7 +154,7 @@ export function PembelianPageContent({ mode = "list", itemId = "" }: PembelianPa
   }, []);
 
   const loadPembelianRows = useCallback(
-    async (options: { showLoading?: boolean } = {}) => {
+    async (options: LoadOptions = {}) => {
       const { showLoading = true } = options;
 
       if (showLoading) {
@@ -194,7 +195,8 @@ export function PembelianPageContent({ mode = "list", itemId = "" }: PembelianPa
         const pembelianResult = await fetchPembelianList({
           ...filter,
           ...paginationQuery,
-        });
+        }, options.signal);
+        if (options.signal?.aborted) return;
         const pembelianRows = pembelianResult.items;
         setRows(pembelianRows);
         setPagination(pembelianResult.pagination);
@@ -207,6 +209,7 @@ export function PembelianPageContent({ mode = "list", itemId = "" }: PembelianPa
           return "";
         });
       } catch (error) {
+        if (options.signal?.aborted || (options.signal && !showLoading)) return;
         setRows([]);
         setPagination((prevPagination) => ({
           ...prevPagination,
@@ -223,7 +226,7 @@ export function PembelianPageContent({ mode = "list", itemId = "" }: PembelianPa
 
         setErrorMessage(t("pembelian.apiLoadError"));
       } finally {
-        if (showLoading) {
+        if (showLoading && !options.signal?.aborted) {
           setIsLoading(false);
         }
       }
@@ -283,9 +286,7 @@ export function PembelianPageContent({ mode = "list", itemId = "" }: PembelianPa
     }
   }, [showToast, t]);
 
-  useEffect(() => {
-    void loadPembelianRows();
-  }, [loadPembelianRows]);
+  useLiveLoad(loadPembelianRows, !isFormMode);
 
   useEffect(() => {
     void loadInvoiceOptions();

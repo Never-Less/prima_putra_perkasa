@@ -9,7 +9,7 @@ import { ApiLoadingState } from "../../../_components/api-loading-state";
 import { ApiRequestError } from "../../../_lib/api-client";
 import { printDocumentWhenFontsReady } from "../../../_lib/print";
 import { useI18n } from "../../../_i18n/provider";
-import { fetchCustomerById, type CustomerItem } from "../../../customer/_lib/customer";
+import { fetchCustomersByIds, type CustomerItem } from "../../../customer/_lib/customer";
 import { fetchSuratJalanByNoPo, type SuratJalanItem } from "../../_lib/surat-jalan";
 import {
   SuratJalanExportDocument,
@@ -65,26 +65,9 @@ export default function SuratJalanNoPoExportPage() {
               .filter(Boolean)
           )
         );
-        const customerResults = await Promise.allSettled(
-          customerIds.map(async (customerId) => ({
-            customerId,
-            customer: await fetchCustomerById(customerId),
-          }))
-        );
-
-        if (!mounted) {
-          return;
-        }
-
-        const nextCustomerMap = new Map<string, CustomerItem>();
-
-        customerResults.forEach((result) => {
-          if (result.status !== "fulfilled" || !result.value.customer) {
-            return;
-          }
-
-          nextCustomerMap.set(result.value.customerId, result.value.customer);
-        });
+        const customers = await fetchCustomersByIds(customerIds).catch(() => []);
+        if (!mounted) return;
+        const nextCustomerMap = new Map(customers.map(customer => [customer.id, customer]));
 
         setRows(suratJalanRows);
         setCustomerMap(nextCustomerMap);

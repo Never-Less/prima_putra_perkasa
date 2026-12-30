@@ -1,5 +1,5 @@
-import { requestApi, requestApiBlob } from "../../_lib/api-client";
-import { buildListQueryString, normalizeServerPaginationMeta, type ServerListResult } from "../../_lib/pagination";
+import { dataProvider, fetchAdminList } from "../../_lib/admin-data";
+import { type ServerListResult } from "../../_lib/pagination";
 
 export type PriceListPurchaseHistory = {
   id: string;
@@ -131,22 +131,12 @@ export function toPriceListForm(item: PriceListItem): PriceListFormState {
   };
 }
 
-export async function fetchPriceList(filter: PriceListFilter, page: number, limit: number): Promise<ServerListResult<PriceListItem>> {
-  const query = buildListQueryString({ ...filter, page, limit });
-  const response = await requestApi<{ priceList?: unknown[]; pagination?: unknown; summary?: { totalRows?: unknown } }>(
-    `/api/price-list${query}`,
-    { cache: "no-store" }
-  );
-  const items = (response.priceList || []).map(toItem).filter((item): item is PriceListItem => Boolean(item));
-  return {
-    items,
-    pagination: normalizeServerPaginationMeta(response.pagination, { page, limit }),
-    totalRows: Number(response.summary?.totalRows ?? items.length),
-  };
+export async function fetchPriceList(filter: PriceListFilter, page: number, limit: number, signal?: AbortSignal): Promise<ServerListResult<PriceListItem>> {
+  return fetchAdminList("price-list", { ...filter, page, limit }, toItem, signal);
 }
 
 export async function fetchPriceListOptions() {
-  const response = await requestApi<{ customers?: unknown[] }>("/api/price-list/options");
+  const response = await dataProvider.request<{ customers?: unknown[] }>("/api/price-list/options");
   return (response.customers || []).map((value) => {
     const row = value && typeof value === "object" ? value as Record<string, unknown> : {};
     return { id: text(row.id || row._id), nama: text(row.nama) };
@@ -154,16 +144,12 @@ export async function fetchPriceListOptions() {
 }
 
 export async function createPriceListItem(form: PriceListFormState) {
-  const response = await requestApi<{ priceListItem?: unknown }>("/api/price-list", {
-    method: "POST",
-    body: payload(form),
-    invalidateCachePaths: "/api/price-list",
-  });
-  return toItem(response.priceListItem);
+  const { data } = await dataProvider.create("price-list", { data: payload(form) });
+  return toItem(data);
 }
 
 export async function createPriceListItemsBulk(forms: PriceListFormState[]) {
-  return requestApi<{ insertedCount?: number }>("/api/price-list/bulk", {
+  return dataProvider.request<{ insertedCount?: number }>("/api/price-list/bulk", {
     method: "POST",
     body: { items: forms.map(payload) },
     invalidateCachePaths: "/api/price-list",
@@ -171,25 +157,18 @@ export async function createPriceListItemsBulk(forms: PriceListFormState[]) {
 }
 
 export async function updatePriceListItem(id: string, form: PriceListFormState) {
-  const response = await requestApi<{ priceListItem?: unknown }>(`/api/price-list/${id}`, {
-    method: "PUT",
-    body: payload(form),
-    invalidateCachePaths: "/api/price-list",
-  });
-  return toItem(response.priceListItem);
+  const { data } = await dataProvider.update("price-list", { id, previousData: { id }, data: payload(form) });
+  return toItem(data);
 }
 
 export async function deletePriceListItem(id: string) {
-  await requestApi(`/api/price-list/${id}`, {
-    method: "DELETE",
-    invalidateCachePaths: "/api/price-list",
-  });
+  await dataProvider.delete("price-list", { id });
 }
 
 export async function uploadPriceListImages(id: string, files: File[]) {
   const body = new FormData();
   files.forEach((file) => body.append("images", file));
-  const response = await requestApi<{ priceListItem?: unknown }>(`/api/price-list/${id}/images`, {
+  const response = await dataProvider.request<{ priceListItem?: unknown }>(`/api/price-list/${id}/images`, {
     method: "POST",
     body,
     invalidateCachePaths: "/api/price-list",
@@ -198,7 +177,7 @@ export async function uploadPriceListImages(id: string, files: File[]) {
 }
 
 export async function deletePriceListImage(id: string, filename: string) {
-  const response = await requestApi<{ priceListItem?: unknown }>(
+  const response = await dataProvider.request<{ priceListItem?: unknown }>(
     `/api/price-list/${id}/images/${encodeURIComponent(filename)}`,
     { method: "DELETE", invalidateCachePaths: "/api/price-list" }
   );
@@ -206,5 +185,5 @@ export async function deletePriceListImage(id: string, filename: string) {
 }
 
 export function fetchPriceListImage(filename: string) {
-  return requestApiBlob(`/api/price-list/images/${encodeURIComponent(filename)}`);
+  return dataProvider.download(`/api/price-list/images/${encodeURIComponent(filename)}`);
 }

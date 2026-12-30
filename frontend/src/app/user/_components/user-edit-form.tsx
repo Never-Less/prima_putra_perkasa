@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "../../_components/api-loading-state";
 import { useMemo, useState } from "react";
 import { useCurrentUserId } from "../../_hooks/use-current-user";
 import {
@@ -250,7 +251,7 @@ export function UserEditForm({
               disabled={isSaving || isDeleting}
               className="w-full rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:w-auto"
             >
-              {isSaving ? t("common.loading") : t("common.saveChanges")}
+              {isSaving ? <LoadingLabel /> : t("common.saveChanges")}
             </button>
             <button
               type="button"
@@ -275,7 +276,7 @@ export function UserEditForm({
                 disabled={isSaving || isDeleting || isCurrentUser}
                 className="w-full rounded-lg border border-red-300 bg-white px-4 py-2 text-sm text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/40 sm:w-auto"
               >
-                {isDeleting ? t("common.loading") : t("common.delete")}
+                {isDeleting ? <LoadingLabel /> : t("common.delete")}
               </button>
             ) : null}
           </div>

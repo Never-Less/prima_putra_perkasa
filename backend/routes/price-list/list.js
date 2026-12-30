@@ -1,14 +1,14 @@
 const express = require("express");
 
 const { PriceList } = require("../../models/PriceList");
-const { buildPaginationMeta, buildSearchRegex, parsePositiveInt } = require("../../utils/list-pagination");
+const { listIdFilter, buildPaginationMeta, buildSearchRegex, parsePositiveInt } = require("../../utils/list-pagination");
 const { sanitizePriceList } = require("./sanitize-price-list");
 
 const router = express.Router();
 
 router.get("/", async (req, res) => {
   try {
-    const query = {};
+    const query = listIdFilter(req.query.ids);
     const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
     const namaBarang = buildSearchRegex(req.query.namaBarang);
     const namaCustomer = buildSearchRegex(req.query.namaCustomer);

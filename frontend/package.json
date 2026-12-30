@@ -10,14 +10,19 @@
     "test:finance": "node --test tests/finance.test.cjs"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.8",
     "date-fns": "^4.1.0",
     "jspreadsheet-ce": "^5.0.4",
     "jsuites": "^5.0.0",
     "lucide-react": "^1.34.0",
     "next": "16.2.9",
+    "ra-core": "^5.15.9",
     "react": "19.2.7",
     "react-datepicker": "^9.1.0",
     "react-dom": "19.2.7",
+    "react-hook-form": "^7.93.0",
+    "react-router": "^7.18.8",
+    "react-router-dom": "^7.18.8",
     "react-select": "^5.10.2"
   },
   "devDependencies": {

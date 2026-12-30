@@ -1,9 +1,7 @@
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider, fetchAdminList } from "../../_lib/admin-data";
 import { formatAppDate, parseAppDate, parseAppDateRangeEnd, parseAppDateRangeStart, toInputDateValue } from "../../_lib/date";
 import { decodeHtmlEntities } from "../../_lib/html-entities";
 import {
-  buildListQueryString,
-  normalizeServerPaginationMeta,
   type PaginationQueryState,
   type ServerListResult,
 } from "../../_lib/pagination";
@@ -139,18 +137,6 @@ export type InvoiceSuratJalanOption = {
   noSuratJalan: InvoiceSuratJalanRowOption[];
 };
 
-type InvoiceListResponse = {
-  invoices?: unknown[];
-  pagination?: unknown;
-  summary?: {
-    totalRows?: unknown;
-  };
-};
-
-type InvoiceResponse = {
-  invoice?: unknown;
-};
-
 type InvoiceSuratJalanOptionsResponse = {
   noPoOptions?: unknown[];
 };
@@ -172,12 +158,6 @@ export const defaultInvoiceFilter: InvoiceFilter = {
 };
 
 const invoicePrefillStorageKey = "ppp_invoice_prefill";
-const invoiceMutationCachePaths = [
-  "/api/invoices",
-  "/api/surat-jalan",
-  "/api/purchase-orders",
-  "/api/pembelian",
-];
 
 export const sampleInvoiceRows: InvoiceItem[] = [
   {
@@ -695,71 +675,17 @@ function toNormalizedInvoicePayload(form: InvoiceFormState) {
 }
 
 export async function fetchInvoiceRows() {
-  const response = await requestApi<InvoiceListResponse>("/api/invoices");
-
-  if (!response || !Array.isArray(response.invoices)) {
-    return [];
-  }
-
-  return response.invoices.map(toInvoiceItem).filter((item): item is InvoiceItem => Boolean(item));
+  const { data } = await dataProvider.getList("invoices", {});
+  return data.map(toInvoiceItem).filter((item): item is InvoiceItem => Boolean(item));
 }
 
-export async function fetchInvoiceList(query: InvoiceListQuery): Promise<ServerListResult<InvoiceItem>> {
-  const requestPath = `/api/invoices${buildListQueryString({
-    noInvoice: query.noInvoice,
-    noPo: query.noPo,
-    noSuratJalan: query.noSuratJalan,
-    namaBarang: query.namaBarang,
-    idCustomer: query.idCustomer,
-    isPpn: query.isPpn,
-    isPaid: query.isPaid,
-    tanggalBayarDari: query.tanggalBayarDari,
-    tanggalBayarSampai: query.tanggalBayarSampai,
-    tanggalDari: query.tanggalDari,
-    tanggalSampai: query.tanggalSampai,
-    page: query.page,
-    limit: query.limit,
-  })}`;
-  const response = await requestApi<InvoiceListResponse>(requestPath);
-  const items = Array.isArray(response?.invoices)
-    ? response.invoices.map(toInvoiceItem).filter((item): item is InvoiceItem => Boolean(item))
-    : [];
-  const pagination = normalizeServerPaginationMeta(response?.pagination, {
-    page: query.page,
-    limit: query.limit,
-  });
-  const totalRows = Number(response?.summary?.totalRows);
-
-  return {
-    items,
-    pagination,
-    totalRows: Number.isFinite(totalRows) && totalRows >= 0 ? totalRows : pagination.totalItems,
-  };
+export async function fetchInvoiceList(query: InvoiceListQuery, signal?: AbortSignal): Promise<ServerListResult<InvoiceItem>> {
+  return fetchAdminList("invoices", query, toInvoiceItem, signal);
 }
 
-export async function fetchInvoiceExportRows(query: InvoiceFilter) {
-  const requestPath = `/api/invoices${buildListQueryString({
-    noInvoice: query.noInvoice,
-    noPo: query.noPo,
-    noSuratJalan: query.noSuratJalan,
-    namaBarang: query.namaBarang,
-    idCustomer: query.idCustomer,
-    isPpn: query.isPpn,
-    isPaid: query.isPaid,
-    tanggalBayarDari: query.tanggalBayarDari,
-    tanggalBayarSampai: query.tanggalBayarSampai,
-    tanggalDari: query.tanggalDari,
-    tanggalSampai: query.tanggalSampai,
-  })}`;
-  const response = await requestApi<InvoiceListResponse>(requestPath);
-
-  if (!Array.isArray(response?.invoices)) {
-    return [];
-  }
-
-  return response.invoices
-    .map(toInvoiceItem)
-    .filter((item): item is InvoiceItem => Boolean(item))
+export async function fetchInvoiceExportRows(query: InvoiceFilter, signal?: AbortSignal) {
+  const { data } = await dataProvider.getList("invoices", { filter: query, signal });
+  return data.map(toInvoiceItem).filter((item): item is InvoiceItem => Boolean(item))
     .sort(compareInvoiceByNoInvoiceAscending);
 }
 
@@ -783,12 +709,12 @@ export async function fetchInvoiceById(id: string) {
     return null;
   }
 
-  const response = await requestApi<InvoiceResponse>(`/api/invoices/${invoiceId}`);
-  return toInvoiceItem(response?.invoice);
+  const { data } = await dataProvider.getOne("invoices", { id: invoiceId });
+  return toInvoiceItem(data);
 }
 
 export async function fetchInvoiceSuratJalanOptions() {
-  const response = await requestApi<InvoiceSuratJalanOptionsResponse>("/api/surat-jalan/invoice-options");
+  const response = await dataProvider.request<InvoiceSuratJalanOptionsResponse>("/api/surat-jalan/invoice-options");
 
   if (!response || !Array.isArray(response.noPoOptions)) {
     return [];
@@ -801,13 +727,10 @@ export async function fetchInvoiceSuratJalanOptions() {
 
 export async function createInvoice(form: InvoiceFormState) {
   const payload = toNormalizedInvoicePayload(form);
-  const response = await requestApi<InvoiceResponse>("/api/invoices", {
-    method: "POST",
-    body: payload,
-    invalidateCachePaths: invoiceMutationCachePaths,
+  const { data } = await dataProvider.create("invoices", {
+    data: payload,
   });
-
-  return toInvoiceItem(response?.invoice);
+  return toInvoiceItem(data);
 }
 
 export async function updateInvoice(
@@ -816,22 +739,16 @@ export async function updateInvoice(
   options: { continueOnValidationWarning?: boolean } = {}
 ) {
   const payload = toNormalizedInvoicePayload(form);
-  const response = await requestApi<InvoiceResponse>(`/api/invoices/${id}`, {
-    method: "PUT",
-    body: options.continueOnValidationWarning
+  const { data } = await dataProvider.update("invoices", {
+    id, previousData: { id }, data: options.continueOnValidationWarning
       ? { ...payload, continueOnValidationWarning: true }
       : payload,
-    invalidateCachePaths: invoiceMutationCachePaths,
   });
-
-  return toInvoiceItem(response?.invoice);
+  return toInvoiceItem(data);
 }
 
 export async function deleteInvoice(id: string) {
-  await requestApi(`/api/invoices/${id}`, {
-    method: "DELETE",
-    invalidateCachePaths: invoiceMutationCachePaths,
-  });
+  await dataProvider.delete("invoices", { id });
 }
 
 export function formatTanggal(value: string | null, locale: Locale = "id") {

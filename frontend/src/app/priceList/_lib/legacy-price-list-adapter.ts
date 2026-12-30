@@ -1,4 +1,4 @@
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider } from "../../_lib/admin-data";
 import { buildListQueryString } from "../../_lib/pagination";
 import { createPriceListItemsBulk, type PriceListFormState } from "./price-list";
 
@@ -38,7 +38,7 @@ function toLegacyProduct(value: unknown) {
 const apiClient = {
   async get(path: string, options: { params?: Record<string, unknown> } = {}) {
     if (path === "/category") {
-      const response = await requestApi<{ customers?: Array<{ id?: string; name?: string }> }>(
+      const response = await dataProvider.request<{ customers?: Array<{ id?: string; name?: string }> }>(
         "/api/price-list/customer-names",
         { cache: "no-store" }
       );
@@ -58,7 +58,7 @@ const apiClient = {
         page: Number(params.page || 1),
         limit: Number(params.perPage || 10),
       });
-      const response = await requestApi<{
+      const response = await dataProvider.request<{
         priceList?: unknown[];
         pagination?: { page?: number; limit?: number; totalItems?: number; totalPages?: number };
       }>(`/api/price-list${query}`, { cache: "no-store" });

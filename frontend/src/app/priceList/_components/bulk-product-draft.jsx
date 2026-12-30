@@ -1,7 +1,8 @@
 "use client";
 
+import { LoadingSpinner } from "../../_components/api-loading-state";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, ClipboardList, Copy, Eraser, Keyboard, Loader2, Plus, RotateCcw, Save, Search, Send, TriangleAlert, X } from "lucide-react";
+import { CheckCircle2, ClipboardList, Copy, Eraser, Keyboard, Plus, RotateCcw, Save, Search, Send, TriangleAlert, X } from "lucide-react";
 import { useI18n } from "../../_i18n/provider";
 import jspreadsheet from "jspreadsheet-ce";
 import { createSpreadsheetController } from "../../_lib/spreadsheet-controller";
@@ -1894,7 +1895,7 @@ const BulkProductDraft = () => {
             onClick={submitRows}
             disabled={isSubmitting || validRows.length === 0}
           >
-            {isSubmitting ? <Loader2 className="bulk_spinner" aria-hidden="true" /> : <Send aria-hidden="true" />}
+            {isSubmitting ? <LoadingSpinner /> : <Send aria-hidden="true" />}
             {isSubmitting ? t("priceList.bulk.submitting") : t("priceList.bulk.submit", { count: validRows.length })}
           </button>
         </div>
@@ -1915,7 +1916,7 @@ const BulkProductDraft = () => {
           <button type="button" className="bulk_reset_action" onClick={resetDraft} disabled={isSubmitting}><RotateCcw aria-hidden="true" />{t("priceList.bulk.reset")}</button>
         </div>
         <div className="bulk_actions"><button type="button" className="primary_action" onClick={openPriceListCheck} disabled={isCheckingDuplicates || isSubmitting || filledRows.length === 0}>
-          {isCheckingDuplicates ? <Loader2 className="bulk_spinner" aria-hidden="true" /> : <Search aria-hidden="true" />}{t("priceList.bulk.checkPrices")}
+          {isCheckingDuplicates ? <LoadingSpinner /> : <Search aria-hidden="true" />}{t("priceList.bulk.checkPrices")}
         </button></div>
       </div>
       <SpreadsheetToolbar actionsRef={spreadsheetControllerRef} disabled={isSubmitting} />
@@ -1966,7 +1967,7 @@ const BulkProductDraft = () => {
               <div className="price_check_result_actions"><span>{t("priceList.bulk.resultCount", { count: priceSearchResults.length })}</span><button type="button" onClick={clearPriceCheck} aria-label={t("priceList.bulk.closeResults")}><X aria-hidden="true" /></button></div>
             </div>
 
-            {isSearchingPriceList && <div className="bulk_empty_state" role="status"><Loader2 className="bulk_spinner" aria-hidden="true" /><p>{t("priceList.bulk.searching")}</p></div>}
+            {isSearchingPriceList && <div className="bulk_empty_state" role="status"><LoadingSpinner /><p>{t("priceList.bulk.searching")}</p></div>}
             {!activePriceCheck && !isSearchingPriceList && <div className="bulk_empty_state"><Search aria-hidden="true" /><p>{t("priceList.bulk.chooseItem")}</p></div>}
             {activePriceCheck && priceSearchResults.length === 0 && !isSearchingPriceList && (
               <div className="bulk_empty_state"><Search aria-hidden="true" /><p>{t("priceList.bulk.noResults", { name: activePriceCheck.name })}</p></div>

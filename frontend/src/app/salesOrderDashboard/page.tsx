@@ -1,12 +1,15 @@
 "use client";
 
+import { StatusFields } from "../salesOrder/_components/status-fields";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppDateInput } from "../_components/app-date-input";
-import { ApiLoadingState } from "../_components/api-loading-state";
+import { ApiLoadingState, LoadingLabel } from "../_components/api-loading-state";
 import { useI18n } from "../_i18n/provider";
-import { ApiRequestError, requestApi } from "../_lib/api-client";
+import { useDataProvider } from "ra-core";
+import type { AdminDataProvider } from "../_lib/admin-data";
+import { ApiRequestError } from "../_lib/api-client";
 import {
   formatRupiah,
   toInvoiceItem,
@@ -18,18 +21,13 @@ import {
   toPurchaseOrderItem,
   type PurchaseOrderCustomerOption,
   type PurchaseOrderItem,
+  type SalesOrderWorkflowStatus,
 } from "../salesOrder/_lib/purchase-order";
 import { toSuratJalanItem, type SuratJalanItem } from "../suratJalan/_lib/surat-jalan";
 import { calculatePaymentDueDate } from "../_lib/payment-term";
 import { readPersistentQueryValues, usePersistentQueryValues } from "../_hooks/use-persistent-query-values";
 
-type SalesOrderKanbanStatus =
-  | "toDeliver"
-  | "deliveredToBilled"
-  | "partlyDelivered"
-  | "partlyBilled"
-  | "billed"
-  | "paid";
+type SalesOrderKanbanStatus = SalesOrderWorkflowStatus;
 
 type SalesOrderKanbanCard = {
   purchaseOrder: PurchaseOrderItem;
@@ -46,6 +44,9 @@ type SalesOrderKanbanCard = {
 };
 
 type SalesOrderDashboardResponse = {
+  counts: Record<string, number>;
+  totalNominal: number;
+  snapshot: string;
   purchaseOrders?: unknown[];
   suratJalan?: unknown[];
   invoices?: unknown[];
@@ -132,6 +133,12 @@ const statusColumns: StatusColumnConfig[] = [
     titleKey: "salesOrderDashboard.status.paid",
     descriptionKey: "salesOrderDashboard.status.paid.description",
     accentClassName: "border-t-teal-500",
+  },
+  {
+    status: "archived",
+    titleKey: "salesOrderDashboard.status.archived",
+    descriptionKey: "salesOrderDashboard.status.archived.description",
+    accentClassName: "border-t-slate-500",
   },
 ];
 
@@ -375,7 +382,46 @@ function indexInvoiceByNoPo(invoiceRows: InvoiceItem[]) {
   return map;
 }
 
+function CardStatus({ order, onSaved }: { order: PurchaseOrderItem; onSaved: () => void }) {
+  const { t } = useI18n();
+  const provider = useDataProvider();
+  const workflow = order.workflow;
+  const [fields, setFields] = useState<{ workflowStatus: SalesOrderKanbanStatus; statusReason: string }>({
+    workflowStatus: workflow?.status || "toDeliver",
+    statusReason: workflow?.statusReason || "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save() {
+    setSaving(true);
+    try {
+      await provider.update("purchase-orders", { id: order.id, previousData: order, data: fields });
+      onSaved();
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : t("salesOrderDashboard.loadError"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 break-words text-xs">
+      {workflow?.statusReason && <p className="whitespace-pre-wrap">{workflow.statusReason}</p>}
+      <details className="mt-2">
+        <summary className="cursor-pointer text-blue-700 dark:text-blue-300">{t("salesOrderDashboard.change")}</summary>
+        <form className="mt-2 space-y-2" onSubmit={event => { event.preventDefault(); void save(); }}>
+          <StatusFields value={fields} onChange={setFields} automatic={workflow?.automaticStatus || "toDeliver"} />
+          {error && <p role="alert" className="text-red-600">{error}</p>}
+          <button className="erp-button" disabled={saving}>{saving ? <LoadingLabel /> : t("salesOrderDashboard.save")}</button>
+        </form>
+      </details>
+    </div>
+  );
+}
+
 export default function SalesOrderDashboardPage() {
+  const provider = useDataProvider<AdminDataProvider>();
   const { locale, t } = useI18n();
   const searchParams = useSearchParams();
   const initialQuery = readPersistentQueryValues(searchParams, dashboardQueryDefaults);
@@ -393,14 +439,37 @@ export default function SalesOrderDashboardPage() {
   }, []);
   usePersistentQueryValues({ basePath: "/salesOrderDashboard", values: { ...filter, search: searchValue }, defaults: dashboardQueryDefaults, onRestore: restoreQuery });
 
-  const loadDashboard = useCallback(async () => {
-    setIsLoading(true);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [totalNominal, setTotalNominal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState<SalesOrderKanbanStatus | null>(null);
+  const activeRequest = useRef<AbortController | null>(null);
+  const snapshot = useRef("");
+  const loadDashboard = useCallback(async (column?: SalesOrderKanbanStatus, offset = 0) => {
+    activeRequest.current?.abort();
+    const request = new AbortController();
+    activeRequest.current = request;
+    setLoadingMore(column ?? null);
+    setIsLoading(!column);
     setErrorMessage("");
-
+    const params = new URLSearchParams({ month: filter.month, customerId: filter.customerId,
+      status: filter.status, search: searchValue.trim() });
+    for (const key of ["nominalMin", "nominalMax"] as const) {
+      const amount = parseNominalFilterValue(filter[key]);
+      if (amount !== null) params.set(key, String(amount));
+    }
+    if (column) {
+      params.set("column", column);
+      params.set("offset", String(offset));
+      params.set("snapshot", snapshot.current);
+    }
     try {
-      const response = await requestApi<SalesOrderDashboardResponse>(
-        "/api/purchase-orders/dashboard"
+      const response = await provider.request<SalesOrderDashboardResponse>(
+        `/api/purchase-orders/dashboard?${params}`, { cache: "no-store", signal: request.signal }
       );
+      if (request.signal.aborted) return;
+      snapshot.current = response.snapshot;
+      setCounts(response.counts);
+      setTotalNominal(response.totalNominal);
       const purchaseOrderRows = (response.purchaseOrders || [])
         .map(toPurchaseOrderItem)
         .filter((row): row is PurchaseOrderItem => Boolean(row));
@@ -448,9 +517,14 @@ export default function SalesOrderDashboardPage() {
         };
       });
 
-      setRows(kanbanRows);
+      setRows(previous => {
+        if (!column) return kanbanRows;
+        const ids = new Set(previous.map(row => row.purchaseOrder.id));
+        return [...previous, ...kanbanRows.filter(row => !ids.has(row.purchaseOrder.id))];
+      });
       setCustomerOptions(dashboardCustomerOptions);
     } catch (error) {
+      if (request.signal.aborted) return;
       setRows([]);
       setCustomerOptions([]);
 
@@ -461,61 +535,20 @@ export default function SalesOrderDashboardPage() {
 
       setErrorMessage(t("salesOrderDashboard.loadError"));
     } finally {
-      setIsLoading(false);
+      if (!request.signal.aborted) {
+        setIsLoading(false);
+        setLoadingMore(null);
+      }
     }
-  }, [t]);
+  }, [filter, provider, searchValue, t]);
 
   useEffect(() => {
-    void loadDashboard();
+    const timer = window.setTimeout(() => void loadDashboard(), 300);
+    return () => {
+      window.clearTimeout(timer);
+      activeRequest.current?.abort();
+    };
   }, [loadDashboard]);
-
-  const customerLabelMap = useMemo(() => {
-    return new Map(customerOptions.map((option) => [option.id, option.nama]));
-  }, [customerOptions]);
-
-  const filteredRows = useMemo(() => {
-    const query = normalizeKeyPart(searchValue);
-    const nominalMin = parseNominalFilterValue(filter.nominalMin);
-    const nominalMax = parseNominalFilterValue(filter.nominalMax);
-
-    return rows.filter((row) => {
-      const purchaseOrder = row.purchaseOrder;
-      const matchMonth =
-        !filter.month || String(purchaseOrder.tanggalPo || "").startsWith(filter.month);
-      const matchCustomer =
-        !filter.customerId || purchaseOrder.namaCustomer === filter.customerId;
-      const matchStatus = !filter.status || row.status === filter.status;
-      const nominalPo = Number(purchaseOrder.nominalPo || 0);
-      const matchNominalMin = nominalMin === null || nominalPo >= nominalMin;
-      const matchNominalMax = nominalMax === null || nominalPo <= nominalMax;
-
-      if (
-        !matchMonth ||
-        !matchCustomer ||
-        !matchStatus ||
-        !matchNominalMin ||
-        !matchNominalMax
-      ) {
-        return false;
-      }
-
-      if (!query) {
-        return true;
-      }
-
-      const haystack = [
-        purchaseOrder.noPo,
-        row.customerName,
-        customerLabelMap.get(purchaseOrder.namaCustomer),
-        ...row.suratJalanRows.map((suratJalan) => suratJalan.noSuratJalan),
-        ...row.invoiceRows.map((invoice) => invoice.noInvoice),
-      ]
-        .filter(Boolean)
-        .join(" ");
-
-      return normalizeKeyPart(haystack).includes(query);
-    });
-  }, [customerLabelMap, filter, rows, searchValue]);
 
   const rowsByStatus = useMemo(() => {
     const map = new Map<SalesOrderKanbanStatus, SalesOrderKanbanCard[]>();
@@ -524,26 +557,18 @@ export default function SalesOrderDashboardPage() {
       map.set(column.status, []);
     });
 
-    filteredRows.forEach((row) => {
+    rows.forEach((row) => {
       map.set(row.status, [...(map.get(row.status) || []), row]);
     });
 
     return map;
-  }, [filteredRows]);
+  }, [rows]);
 
-  const totalNominal = useMemo(() => {
-    return filteredRows.reduce(
-      (total, row) => total + Number(row.purchaseOrder.nominalPo || 0),
-      0
-    );
-  }, [filteredRows]);
-
-  const paidCount = rowsByStatus.get("paid")?.length || 0;
-  const billedCount = rowsByStatus.get("billed")?.length || 0;
-  const partlyBilledCount = rowsByStatus.get("partlyBilled")?.length || 0;
-  const activeDeliveryCount =
-    (rowsByStatus.get("toDeliver")?.length || 0) +
-    (rowsByStatus.get("partlyDelivered")?.length || 0);
+  const totalCount = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  const paidCount = counts.paid || 0;
+  const billedCount = counts.billed || 0;
+  const partlyBilledCount = counts.partlyBilled || 0;
+  const activeDeliveryCount = (counts.toDeliver || 0) + (counts.partlyDelivered || 0);
   const hasActiveFilter =
     Boolean(searchValue.trim()) ||
     Object.values(filter).some((value) => String(value || "").trim());
@@ -601,7 +626,7 @@ export default function SalesOrderDashboardPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-              {t("salesOrderDashboard.totalData", { count: filteredRows.length })}
+              {t("salesOrderDashboard.totalData", { count: totalCount })}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {formatRupiah(totalNominal, locale)}
@@ -746,7 +771,7 @@ export default function SalesOrderDashboardPage() {
             aria-label={t("salesOrderDashboard.title")}
           >
             <div className="flex min-h-[34rem] w-max gap-4 pb-2">
-              {statusColumns.map((column) => {
+              {statusColumns.filter(column => !filter.status || filter.status === column.status).map((column) => {
                 const columnRows = rowsByStatus.get(column.status) || [];
 
                 return (
@@ -765,7 +790,7 @@ export default function SalesOrderDashboardPage() {
                           </p>
                         </div>
                         <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200">
-                          {columnRows.length}
+                          {counts[column.status] || 0}
                         </span>
                       </div>
                     </div>
@@ -833,6 +858,7 @@ export default function SalesOrderDashboardPage() {
                             <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0">
                                 <Link
+                                  prefetch={false}
                                   href={`/salesOrder/form?id=${encodeURIComponent(purchaseOrder.id)}`}
                                   className="block truncate text-sm font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200"
                                 >
@@ -847,6 +873,7 @@ export default function SalesOrderDashboardPage() {
                               </span>
                             </div>
 
+                            <CardStatus order={purchaseOrder} onSaved={() => void loadDashboard()} />
                             <dl className="mt-3 space-y-2 text-xs">
                               <div className="flex justify-between gap-3">
                                 <dt className="text-slate-500 dark:text-slate-400">
@@ -887,6 +914,7 @@ export default function SalesOrderDashboardPage() {
                                   {row.suratJalanRows.length > 0
                                     ? row.suratJalanRows.map((suratJalan) => (
                                         <Link
+                                          prefetch={false}
                                           key={suratJalan.id}
                                           href={`/suratJalan/form?id=${encodeURIComponent(suratJalan.id)}`}
                                           className="rounded bg-emerald-50 px-1.5 py-1 font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300"
@@ -905,6 +933,7 @@ export default function SalesOrderDashboardPage() {
                                   {row.invoiceRows.length > 0
                                     ? row.invoiceRows.map((invoice) => (
                                         <Link
+                                          prefetch={false}
                                           key={invoice.id}
                                           href={`/invoice/form?id=${encodeURIComponent(invoice.id)}`}
                                           className="rounded bg-indigo-50 px-1.5 py-1 font-medium text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300"
@@ -920,6 +949,12 @@ export default function SalesOrderDashboardPage() {
                           </article>
                         );
                       })}
+                      {columnRows.length < counts[column.status] && (
+                        <button type="button" className="erp-button w-full" disabled={Boolean(loadingMore)}
+                          onClick={() => void loadDashboard(column.status, columnRows.length)}>
+                          {loadingMore === column.status ? <LoadingLabel /> : t("salesOrderDashboard.loadMore")}
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { ManagedTable } from "../../_components/managed-table";
+import { useViewPreference } from "../../_hooks/use-view-preference";
 import {
   ColumnSettingsMenu,
-  HiddenColumnStyles,
   ListSortControl,
   SortableHeader,
 } from "../../_components/list-view-header";
@@ -13,10 +14,12 @@ import { AppDateInput } from "../../_components/app-date-input";
 import { type ServerPaginationMeta } from "../../_lib/pagination";
 import { useI18n } from "../../_i18n/provider";
 import { useFilterDraft } from "../../_hooks/use-filter-draft";
-import { MobileFilterPanel } from "../../_components/mobile-filter-panel";
+import { lines, useColumnFormats, useDocumentColumns } from "../../_components/document-columns";
+import { CompactFilters } from "../../_components/compact-filters";
 import {
   formatRupiah,
   formatTanggal,
+  orderFilters,
   type PurchaseOrderFilter,
   type PurchaseOrderItem,
   type SalesOrderWorkflowStatus,
@@ -24,6 +27,7 @@ import {
 
 type PurchaseOrderTableFilterProps = {
   rows: PurchaseOrderItem[];
+  onArchived: (ids: string[], reason: string) => void;
   filter: PurchaseOrderFilter;
   filteredCount: number;
   pagination: ServerPaginationMeta;
@@ -51,11 +55,13 @@ const workflowStatusClasses: Record<SalesOrderWorkflowStatus, string> = {
   deliveredToBilled: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200",
   partlyBilled: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200",
   billed: "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200",
+  archived: "bg-slate-200 text-slate-900",
   paid: "bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-200",
 };
 
 export function PurchaseOrderTableFilter({
   rows,
+  onArchived,
   filter,
   filteredCount,
   pagination,
@@ -74,10 +80,10 @@ export function PurchaseOrderTableFilter({
   onPageSizeChange,
 }: PurchaseOrderTableFilterProps) {
   const { locale, t } = useI18n();
-  const { draftFilter, updateDraftFilter, applyDraftFilter, resetDraftFilter } =
+  const { draftFilter, updateDraftFilter, removeDraftFilter, applyDraftFilter, resetDraftFilter } =
     useFilterDraft(filter, onFilterChange, onResetFilter);
-  const filterPlaceholder = (fieldKey: string) => t(fieldKey);
-  const columns = useMemo(
+  const inputStyle = "erp-field mt-1 w-full px-2 text-sm";
+  const baseColumns = useMemo(
     () => [
       { key: "noPo", label: t("field.noPo"), index: 1, locked: true },
       { key: "tanggalPo", label: t("field.tanggalPo"), index: 2 },
@@ -91,15 +97,41 @@ export function PurchaseOrderTableFilter({
     ],
     [t]
   );
-  const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
-  const hiddenColumnIndexes = columns
-    .filter((column) => hiddenColumns.includes(column.key))
-    .map((column) => column.index);
+  const [mobileTable] = useViewPreference("mobileTable", false);
+  const { date, money, term, yesNo } = useColumnFormats();
+  const { columns, hiddenColumns, setHiddenColumns } = useDocumentColumns(baseColumns, rows, [
+    ["sequence", t("view.sequence"), r => lines(r.barang.map(b => b.urutan))],
+    ["namaBarang", t("field.namaBarang"), r => lines(r.barang.map(b => b.namaBarang))],
+    ["spec", t("field.spesifikasi"), r => lines(r.barang.map(b => b.spesifikasi))],
+    ["qty", t("view.qty"), r => lines(r.barang.map(b => b.kuantitas))],
+    ["unit", t("field.unit"), r => lines(r.barang.map(b => b.unit))],
+    ["price", t("view.price"), r => lines(r.barang.map(b => money(b.hargaSatuan)))],
+    ["amount", t("view.amount"), r => lines(r.barang.map(b => money(b.jumlah)))],
+    ["paymentTerm", t("field.paymentTerm"), r => term(r.paymentTerm)],
+    ["lines", t("view.lines"), r => lines(r.barang.map(b => [b.namaBarang, b.spesifikasi, b.kuantitas + " " + b.unit, money(b.hargaSatuan), money(b.jumlah)].filter(Boolean).join(" · ")))],
+    ["reason", t("salesOrderDashboard.archiveReason"), r => r.workflow?.statusReason],
+    ["automatic", t("view.automatic"), r => r.workflow && t("salesOrderDashboard.status." + r.workflow.automaticStatus)],
+    ["manual", t("view.manual"), r => r.workflow && yesNo(r.workflow.isManualStatus)],
+    ["delivery", t("view.delivery"), r => r.workflow && t("suratJalan.deliveryStatus." + r.workflow.deliveryStatus)],
+    ["orderAmount", t("view.orderAmount"), r => money(r.workflow?.billing.orderAmount)],
+    ["amountBilled", t("view.amountBilled"), r => money(r.workflow?.billing.invoicedAmount)],
+    ["amountDue", t("view.amountDue"), r => money(r.workflow?.billing.remainingAmount)],
+    ["complete", t("view.complete"), r => r.workflow && yesNo(r.workflow.billing.isComplete)],
+    ["allocation", t("view.allocation"), r => lines((r.workflow?.invoices ?? []).map(i => i.number + " · " + money(i.allocatedAmount)))],
+    ["paid", t("field.isPaid"), r => lines((r.workflow?.invoices ?? []).map(i => i.number + " · " + yesNo(i.isPaid)))],
+    ["revision", t("view.revision"), r => r.revision],
+    ["history", t("view.history"), r => lines(r.revisionHistory.map(h => [h.revision, date(h.revisedAt), h.reason, h.affectedSuratJalan + " SJ", h.affectedInvoices + " Inv"].join(" · ")))],
+    ["delivered", t("view.delivered"), r => lines((r.workflow?.items ?? []).map(b => [b.namaBarang, b.spesifikasi, b.deliveredQty + " " + b.unit].filter(Boolean).join(" · ")))],
+    ["remainingDelivery", t("view.remainingDelivery"), r => lines((r.workflow?.items ?? []).map(b => [b.namaBarang, b.spesifikasi, b.remainingDeliveryQty + " " + b.unit].filter(Boolean).join(" · ")))],
+    ["billed", t("view.billed"), r => lines((r.workflow?.items ?? []).map(b => [b.namaBarang, b.spesifikasi, b.billedQty + " " + b.unit].filter(Boolean).join(" · ")))],
+    ["remainingBilling", t("view.remainingBilling"), r => lines((r.workflow?.items ?? []).map(b => [b.namaBarang, b.spesifikasi, b.remainingBillingQty + " " + b.unit].filter(Boolean).join(" · ")))],
+    ["createdAt", t("view.created"), r => date(r.createdAt)],
+    ["updatedAt", t("view.updated"), r => date(r.updatedAt)],
+  ]);
   const isColumnVisible = (key: string) => !hiddenColumns.includes(key);
 
   return (
     <section className="ppp-list-view ppp-sales-order-list space-y-4 rounded-xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-      <HiddenColumnStyles scopeClassName="ppp-sales-order-list" hiddenColumnIndexes={hiddenColumnIndexes} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{t("purchaseOrder.table.title")}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -122,146 +154,29 @@ export function PurchaseOrderTableFilter({
       </div>
 
       <form onSubmit={applyDraftFilter}>
-        <MobileFilterPanel label={t("common.filterByField")} labelClassName="text-slate-500 dark:text-slate-400">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.workflowStatus")}
-            <select
-              value={draftFilter.workflowStatus}
-              onChange={(event) =>
-                updateDraftFilter(
-                  "workflowStatus",
-                  event.target.value as PurchaseOrderFilter["workflowStatus"]
-                )
-              }
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <option value="">{t("purchaseOrder.workflowStatus.all")}</option>
-              <option value="withoutSuratJalan">
-                {t("purchaseOrder.workflowStatus.withoutSuratJalan")}
-              </option>
-              <option value="readyForInvoice">
-                {t("purchaseOrder.workflowStatus.readyForInvoice")}
-              </option>
-            </select>
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.noPo")}
-            <DebouncedFilterInput
-              value={draftFilter.noPo}
-              onValueChange={(value) => updateDraftFilter("noPo", value)}
-              placeholder={filterPlaceholder("field.noPo")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.namaCustomer")}
-            <DebouncedFilterInput
-              value={draftFilter.namaCustomer}
-              onValueChange={(value) => updateDraftFilter("namaCustomer", value)}
-              placeholder={filterPlaceholder("field.namaCustomer")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.namaBarang")}
-            <DebouncedFilterInput
-              value={draftFilter.namaBarang}
-              onValueChange={(value) => updateDraftFilter("namaBarang", value)}
-              placeholder={filterPlaceholder("field.namaBarang")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.noInvoice")}
-            <DebouncedFilterInput
-              value={draftFilter.noInvoice}
-              onValueChange={(value) => updateDraftFilter("noInvoice", value)}
-              placeholder={filterPlaceholder("field.noInvoice")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalPoDari")}
-            <AppDateInput
-              value={draftFilter.tanggalPoDari}
-              onValueChange={(value) => updateDraftFilter("tanggalPoDari", value)}
-              placeholder={t("common.filter.after", { field: t("field.tanggalPo") })}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalPoSampai")}
-            <AppDateInput
-              value={draftFilter.tanggalPoSampai}
-              onValueChange={(value) => updateDraftFilter("tanggalPoSampai", value)}
-              placeholder={t("common.filter.before", { field: t("field.tanggalPo") })}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalInvoiceDari")}
-            <AppDateInput
-              value={draftFilter.tanggalInvoiceDari}
-              onValueChange={(value) => updateDraftFilter("tanggalInvoiceDari", value)}
-              placeholder={t("common.filter.after", { field: t("field.tanggalInvoice") })}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.tanggalInvoiceSampai")}
-            <AppDateInput
-              value={draftFilter.tanggalInvoiceSampai}
-              onValueChange={(value) => updateDraftFilter("tanggalInvoiceSampai", value)}
-              placeholder={t("common.filter.before", { field: t("field.tanggalInvoice") })}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.nominalPoMin")}
-            <DebouncedFilterInput
-              type="number"
-              min={0}
-              value={draftFilter.nominalPoMin}
-              onValueChange={(value) => updateDraftFilter("nominalPoMin", value)}
-              placeholder={filterPlaceholder("field.nominalPoMin")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-
-          <label className="text-sm text-slate-700 dark:text-slate-200">
-            {t("field.nominalPoMax")}
-            <DebouncedFilterInput
-              type="number"
-              min={0}
-              value={draftFilter.nominalPoMax}
-              onValueChange={(value) => updateDraftFilter("nominalPoMax", value)}
-              placeholder={filterPlaceholder("field.nominalPoMax")}
-              className="mt-1 w-full rounded-lg border border-transparent bg-slate-100 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </label>
-        </div>
-        <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={resetDraftFilter} className="border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-            {t("common.resetFilter")}
-          </button>
-          <button type="submit" className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 dark:bg-sky-500 dark:text-slate-950">
-            {t("common.applyFilter")}
-          </button>
-        </div>
-        </MobileFilterPanel>
+        <CompactFilters applied={filter} draft={draftFilter} onReset={resetDraftFilter}
+          onRemove={removeDraftFilter}
+          fields={orderFilters.map(([key, { label, kind, choices }]) => {
+            const value = draftFilter[key];
+            const change = (next: string) => updateDraftFilter(key, next);
+            const input = choices ? (
+              <select value={value} onChange={event => change(event.target.value)} className={inputStyle}>
+                <option value="">{t(key === "workflowStatus" ? "purchaseOrder.workflowStatus.all" : "common.all")}</option>
+                {choices.map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
+              </select>
+            ) : kind === "date" ? (
+              <AppDateInput value={value} onValueChange={change} className={inputStyle} />
+            ) : (
+              <DebouncedFilterInput type={kind ? "number" : "text"} min={kind ? 0 : undefined}
+                step={kind === "integer" ? 1 : kind === "number" ? "any" : undefined}
+                value={value} onValueChange={change} placeholder={t(label)} className={inputStyle} />
+            );
+            return { key, label: t(label), input };
+          })}
+        />
       </form>
 
-      <div className="space-y-3 md:hidden">
+      <div className={mobileTable ? "hidden" : "space-y-3 md:hidden"}>
         {rows.length === 0 ? (
           <div className="rounded-xl border border-sky-200 bg-white px-3 py-4 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
             {t("common.noData")}
@@ -339,9 +254,9 @@ export function PurchaseOrderTableFilter({
         })}
       </div>
 
-      <div className="hidden md:block">
+      <div className={mobileTable ? "block" : "hidden md:block"}>
         <div className="overflow-x-auto rounded-xl border border-sky-300 bg-white shadow-sm dark:border-sky-900/70 dark:bg-slate-900">
-          <table className="w-full min-w-[1420px] table-fixed text-sm">
+          <ManagedTable columns={columns} rows={rows} hidden={hiddenColumns} onArchived={onArchived} archivedIds={rows.filter(row => row.workflow?.status === "archived").map(row => row.id)} className="w-full min-w-[1420px] table-fixed text-sm">
             <colgroup>
               <col style={{ width: "120px" }} />
               <col style={{ width: "120px" }} />
@@ -435,7 +350,7 @@ export function PurchaseOrderTableFilter({
                 );
               })}
             </tbody>
-          </table>
+          </ManagedTable>
         </div>
       </div>
 

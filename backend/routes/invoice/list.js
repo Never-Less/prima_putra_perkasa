@@ -4,7 +4,7 @@ const { Customer } = require("../../models/Customer");
 const { Invoice } = require("../../models/Invoice");
 const { sanitizeInvoice } = require("./sanitize-invoice");
 const {
-  buildPaginationMeta,
+  listIdFilter, buildPaginationMeta,
   buildSearchRegex,
   parsePositiveInt,
 } = require("../../utils/list-pagination");
@@ -13,7 +13,7 @@ const router = express.Router();
 
 router.get("/", async (req, res) => {
   try {
-    const query = {};
+    const query = listIdFilter(req.query.ids);
     const andConditions = [];
     const noInvoiceRegex = buildSearchRegex(req.query.noInvoice);
     const noPoRegex = buildSearchRegex(req.query.noPo);

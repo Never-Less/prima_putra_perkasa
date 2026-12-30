@@ -193,6 +193,7 @@ export default function RekapTagihanPembayaranPabrikPage() {
   usePersistentQueryValues({ basePath: "/rekapTagihanPembayaranPabrik", values: { month: selectedMonth, search: pabrikSearch }, defaults: queryDefaults, onRestore: restoreQuery });
 
   useEffect(() => {
+    const controller = new AbortController();
     let isCancelled = false;
     const { tanggalDari, tanggalSampai } = getMonthDateRange(selectedMonth);
 
@@ -207,11 +208,11 @@ export default function RekapTagihanPembayaranPabrikPage() {
             isPaid: "true",
             tanggalBayarDari: tanggalDari,
             tanggalBayarSampai: tanggalSampai,
-          }),
+          }, controller.signal),
           fetchInvoiceExportRows({
             ...defaultInvoiceFilter,
             tanggalSampai,
-          }),
+          }, controller.signal),
           fetchCustomerRows(),
         ]);
 
@@ -242,6 +243,7 @@ export default function RekapTagihanPembayaranPabrikPage() {
     void loadReportData();
 
     return () => {
+      controller.abort();
       isCancelled = true;
     };
   }, [selectedMonth, t]);

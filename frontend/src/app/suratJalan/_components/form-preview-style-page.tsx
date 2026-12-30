@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../../_hooks/use-live-load";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../../_components/api-loading-state";
@@ -174,7 +175,7 @@ export function FormPreviewStylePage({
   }, []);
 
   const loadSuratJalanData = useCallback(
-    async (options: { showLoading?: boolean } = {}) => {
+    async (options: LoadOptions = {}) => {
       const { showLoading = true } = options;
 
       if (showLoading) {
@@ -215,7 +216,8 @@ export function FormPreviewStylePage({
         const suratJalanResult = await fetchSuratJalanList({
           ...filter,
           ...paginationQuery,
-        });
+        }, options.signal);
+        if (options.signal?.aborted) return [];
         const suratJalanRows = suratJalanResult.items;
         setRows(suratJalanRows);
         setPagination(suratJalanResult.pagination);
@@ -230,6 +232,7 @@ export function FormPreviewStylePage({
 
         return suratJalanRows;
       } catch (error) {
+        if (options.signal?.aborted || (options.signal && !showLoading)) return [];
         setRows([]);
         setPagination((prevPagination) => ({
           ...prevPagination,
@@ -247,7 +250,7 @@ export function FormPreviewStylePage({
 
         return [];
       } finally {
-        if (showLoading) {
+        if (showLoading && !options.signal?.aborted) {
           setIsLoading(false);
         }
       }
@@ -294,9 +297,7 @@ export function FormPreviewStylePage({
     }
   }, []);
 
-  useEffect(() => {
-    void loadSuratJalanData();
-  }, [loadSuratJalanData]);
+  useLiveLoad(loadSuratJalanData, !isFormMode);
 
   useEffect(() => {
     void Promise.all([loadCustomerOptions(), loadNoPoOptions(), loadInvoiceStatus()]);

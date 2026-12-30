@@ -210,7 +210,14 @@ router.put("/:id", documentMutation(async (req, res) => {
         currentInvoiceList
       );
 
-      if (requestedWorkflowStatus !== currentWorkflow.status) {
+      const persistent = requestedWorkflowStatus === "archived";
+      const readText = (value) => typeof value === "string" ? value.trim() : "";
+      const statusReason = persistent ? readText(req.body.statusReason) : "";
+      if (persistent && (!statusReason || statusReason.length > 500)) {
+        return res.status(400).json({ message: "Isi alasan perubahan status (maksimal 500 karakter)." });
+      }
+      updates.statusReason = statusReason;
+      if (requestedWorkflowStatus !== currentWorkflow.status || persistent) {
         const candidatePurchaseOrder = {
           ...existingPurchaseOrder.toObject(),
           ...updates,
@@ -265,6 +272,13 @@ router.put("/:id", documentMutation(async (req, res) => {
       }
     }
 
+    // Legacy overrides now follow the automatic workflow until the next edit.
+    if (existingPurchaseOrder.workflowStatusManual === "custom" && updates.workflowStatusManual === undefined) {
+      updates.workflowStatusManual = null;
+      updates.workflowStatusManualFingerprint = "";
+      updates.workflowStatusManualUpdatedAt = null;
+      updates.statusReason = "";
+    }
     Object.assign(existingPurchaseOrder, updates);
     const purchaseOrder = await existingPurchaseOrder.save();
 

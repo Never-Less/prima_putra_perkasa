@@ -167,6 +167,7 @@ export default function PembayaranAllCustomerPage() {
   usePersistentQueryValues({ basePath: "/pembayaranAllCustomer", values: { month: selectedMonth, search: customerSearch }, defaults: queryDefaults, onRestore: restoreQuery });
 
   useEffect(() => {
+    const controller = new AbortController();
     let isCancelled = false;
     const { tanggalDari, tanggalSampai } = getMonthDateRange(selectedMonth);
 
@@ -181,7 +182,7 @@ export default function PembayaranAllCustomerPage() {
             isPaid: "true",
             tanggalBayarDari: tanggalDari,
             tanggalBayarSampai: tanggalSampai,
-          }),
+          }, controller.signal),
           fetchCustomerRows(),
         ]);
 
@@ -211,6 +212,7 @@ export default function PembayaranAllCustomerPage() {
     void loadReportData();
 
     return () => {
+      controller.abort();
       isCancelled = true;
     };
   }, [selectedMonth, t]);

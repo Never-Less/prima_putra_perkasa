@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { defaultLocale, messages } from "./_i18n/messages";
+import { AdminContext } from "./_components/admin-context";
 import { AppShell } from "./_components/app-shell";
 import { AppPageTitle } from "./_components/app-page-title";
 import { I18nProvider } from "./_i18n/provider";
@@ -29,7 +30,9 @@ export default function RootLayout({
         <ThemeProvider>
           <I18nProvider>
             <AppPageTitle />
-            <AppShell>{children}</AppShell>
+            <AdminContext>
+              <AppShell>{children}</AppShell>
+            </AdminContext>
           </I18nProvider>
         </ThemeProvider>
       </body>

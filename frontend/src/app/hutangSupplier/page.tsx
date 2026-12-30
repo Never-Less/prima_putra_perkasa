@@ -1,13 +1,14 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
 import { AlertTriangle, Building2, CalendarDays, CircleDollarSign } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ApiLoadingState } from "../_components/api-loading-state";
 import { AppDateInput } from "../_components/app-date-input";
 import { readPersistentQueryValues, usePersistentQueryValues } from "../_hooks/use-persistent-query-values";
 import { useI18n } from "../_i18n/provider";
-import { requestApi } from "../_lib/api-client";
+import { dataProvider } from "../_lib/admin-data";
 import { formatRupiah, formatTanggal, type PembelianItem } from "../pembelian/_lib/pembelian";
 import { fetchSupplierRows, type SupplierItem } from "../supplier/_lib/supplier";
 
@@ -74,8 +75,8 @@ export default function HutangSupplierPage() {
     onRestore: restoreFilter,
   });
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
+  const loadData = useCallback(async ({ signal, showLoading = true }: LoadOptions = {}) => {
+    if (showLoading) setIsLoading(true);
     setErrorMessage("");
 
     try {
@@ -85,23 +86,23 @@ export default function HutangSupplierPage() {
       if (warningLevel) params.set("overdueLevel", warningLevel);
 
       const [response, supplierRows] = await Promise.all([
-        requestApi<OutstandingResponse>(`/api/pembelian/outstanding${params.size ? `?${params}` : ""}`),
+        dataProvider.request<OutstandingResponse>(`/api/pembelian/outstanding${params.size ? `?${params}` : ""}`, { signal }),
         fetchSupplierRows(),
       ]);
 
+      if (signal?.aborted) return;
       setRows(Array.isArray(response?.pembelians) ? response.pembelians : []);
       setSuppliers(supplierRows);
     } catch {
+      if (signal?.aborted || !showLoading) return;
       setRows([]);
       setErrorMessage(t("supplierDebt.loadError"));
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) setIsLoading(false);
     }
   }, [dueMonth, supplierId, t, warningLevel]);
 
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
+  useLiveLoad(loadData);
 
   const filteredRows = useMemo(() => {
     const search = noteSearch.trim().toLowerCase();

@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
+import { useCallback, useMemo, useState } from "react";
 import { Landmark, Plus, Trash2, WalletCards } from "lucide-react";
-import { ApiLoadingState } from "../_components/api-loading-state";
+import { ApiLoadingState, LoadingLabel } from "../_components/api-loading-state";
 import { AppDateInput } from "../_components/app-date-input";
 import { useI18n } from "../_i18n/provider";
-import { ApiRequestError, requestApi } from "../_lib/api-client";
+import { dataProvider } from "../_lib/admin-data";
+import { ApiRequestError } from "../_lib/api-client";
 import { formatRupiah, formatTanggal } from "../invoice/_lib/invoice";
 
 type Option = { id: string; label: string; type?: "cash" | "bank" };
@@ -31,28 +33,31 @@ export default function KasBankPage() {
   const [accountForm, setAccountForm] = useState({ name: "", type: "cash", openingBalance: "" });
   const [form, setForm] = useState({ date: today(), accountId: "", type: "out", category: "Pembelian barang", amount: "", description: "", documentNo: "", paymentMethod: "cash", purchaseOrderId: "", invoiceId: "", pembelianId: "", supplierId: "", customerId: "", isPpn: false, pettyCashBatch: "" });
 
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
+  const load = useCallback(async ({ signal, showLoading = true }: LoadOptions = {}) => {
+    if (showLoading) setLoading(true);
+    setError("");
     try {
       const [accountData, optionData, transactionData, profitData] = await Promise.all([
-        requestApi<{ accounts: Account[] }>("/api/cash-ledger/accounts"),
-        requestApi<OptionsResponse>("/api/cash-ledger/options"),
-        requestApi<{ transactions: Transaction[] }>("/api/cash-ledger/transactions?limit=200"),
-        requestApi<{ rows: ProfitRow[] }>("/api/cash-ledger/profitability"),
+        dataProvider.request<{ accounts: Account[] }>("/api/cash-ledger/accounts", { signal }),
+        dataProvider.request<OptionsResponse>("/api/cash-ledger/options", { signal }),
+        dataProvider.request<{ transactions: Transaction[] }>("/api/cash-ledger/transactions?limit=200", { signal }),
+        dataProvider.request<{ rows: ProfitRow[] }>("/api/cash-ledger/profitability", { signal }),
       ]);
       setAccounts(accountData.accounts || []); setOptions(optionData); setTransactions(transactionData.transactions || []); setProfitRows(profitData.rows || []);
       setForm((prev) => ({ ...prev, accountId: prev.accountId || optionData.accounts?.[0]?.id || "" }));
-    } catch (loadError) { setError(loadError instanceof ApiRequestError ? loadError.message : t("cashLedger.loadError")); }
-    finally { setLoading(false); }
+    } catch (loadError) {
+      if (signal?.aborted || !showLoading) return;
+      setError(loadError instanceof ApiRequestError ? loadError.message : t("cashLedger.loadError")); }
+    finally { if (!signal?.aborted) setLoading(false); }
   }, [t]);
 
-  useEffect(() => { void load(); }, [load]);
+  useLiveLoad(load);
   const totals = useMemo(() => transactions.reduce((sum, row) => ({ in: sum.in + (row.type === "in" ? row.amount : 0), out: sum.out + (row.type === "out" ? row.amount : 0) }), { in: 0, out: 0 }), [transactions]);
 
   async function saveAccount() {
     setSaving(true); setError("");
     try {
-      await requestApi("/api/cash-ledger/accounts", { method: "POST", body: { ...accountForm, openingBalance: Number(accountForm.openingBalance || 0) }, invalidateCachePaths: "/api/cash-ledger" });
+      await dataProvider.request("/api/cash-ledger/accounts", { method: "POST", body: { ...accountForm, openingBalance: Number(accountForm.openingBalance || 0) }, invalidateCachePaths: "/api/cash-ledger" });
       setAccountForm({ name: "", type: "cash", openingBalance: "" }); await load();
     } catch (saveError) { setError(saveError instanceof ApiRequestError ? saveError.message : t("cashLedger.saveError")); }
     finally { setSaving(false); }
@@ -61,7 +66,7 @@ export default function KasBankPage() {
   async function saveTransaction() {
     setSaving(true); setError("");
     try {
-      await requestApi("/api/cash-ledger/transactions", { method: "POST", body: { ...form, amount: Number(form.amount), purchaseOrderId: form.purchaseOrderId || null, invoiceId: form.invoiceId || null, pembelianId: form.pembelianId || null, supplierId: form.supplierId || null, customerId: form.customerId || null }, invalidateCachePaths: ["/api/cash-ledger", "/api/dashboards/finance"] });
+      await dataProvider.request("/api/cash-ledger/transactions", { method: "POST", body: { ...form, amount: Number(form.amount), purchaseOrderId: form.purchaseOrderId || null, invoiceId: form.invoiceId || null, pembelianId: form.pembelianId || null, supplierId: form.supplierId || null, customerId: form.customerId || null }, invalidateCachePaths: ["/api/cash-ledger", "/api/dashboards/finance"] });
       setForm((prev) => ({ ...prev, amount: "", description: "", documentNo: "", purchaseOrderId: "", invoiceId: "", pembelianId: "", supplierId: "", customerId: "", isPpn: false })); await load();
     } catch (saveError) { setError(saveError instanceof ApiRequestError ? saveError.message : t("cashLedger.saveError")); }
     finally { setSaving(false); }
@@ -69,7 +74,7 @@ export default function KasBankPage() {
 
   async function removeTransaction(id: string) {
     if (!window.confirm(t("cashLedger.deleteConfirm"))) return;
-    await requestApi(`/api/cash-ledger/transactions/${id}`, { method: "DELETE", invalidateCachePaths: ["/api/cash-ledger", "/api/dashboards/finance"] });
+    await dataProvider.request(`/api/cash-ledger/transactions/${id}`, { method: "DELETE", invalidateCachePaths: ["/api/cash-ledger", "/api/dashboards/finance"] });
     await load();
   }
 
@@ -98,7 +103,7 @@ export default function KasBankPage() {
           <label className="text-sm">{t("cashLedger.batch")}<input className="erp-field mt-1 w-full" value={form.pettyCashBatch} onChange={(event) => setForm((prev) => ({ ...prev, pettyCashBatch: event.target.value }))} /></label>
           <label className="text-sm sm:col-span-2 lg:col-span-3">{t("field.note")}<textarea className="erp-field mt-1 min-h-20 w-full" value={form.description} onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))} /></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isPpn} onChange={(event) => setForm((prev) => ({ ...prev, isPpn: event.target.checked }))} />{t("cashLedger.ppn")}</label>
-        </div><button type="button" onClick={() => void saveTransaction()} disabled={saving || !form.accountId} className="erp-button erp-button-primary mt-4"><Plus className="h-4 w-4" />{saving ? t("common.loading") : t("common.saveChanges")}</button></article>
+        </div><button type="button" onClick={() => void saveTransaction()} disabled={saving || !form.accountId} className="erp-button erp-button-primary mt-4"><Plus className="h-4 w-4" />{saving ? <LoadingLabel /> : t("common.saveChanges")}</button></article>
         <article className="erp-panel p-5"><h2 className="font-semibold">{t("cashLedger.newAccount")}</h2><div className="mt-4 space-y-3"><label className="block text-sm">{t("cashLedger.accountName")}<input className="erp-field mt-1 w-full" value={accountForm.name} onChange={(event) => setAccountForm((prev) => ({ ...prev, name: event.target.value }))} /></label><label className="block text-sm">{t("cashLedger.accountType")}<select className="erp-field mt-1 w-full" value={accountForm.type} onChange={(event) => setAccountForm((prev) => ({ ...prev, type: event.target.value }))}><option value="cash">{t("cashLedger.cash")}</option><option value="bank">{t("cashLedger.bank")}</option></select></label><label className="block text-sm">{t("cashLedger.openingBalance")}<input type="number" className="erp-field mt-1 w-full" value={accountForm.openingBalance} onChange={(event) => setAccountForm((prev) => ({ ...prev, openingBalance: event.target.value }))} /></label><button type="button" onClick={() => void saveAccount()} disabled={saving || !accountForm.name} className="erp-button">{t("common.saveChanges")}</button></div></article>
       </section>
 

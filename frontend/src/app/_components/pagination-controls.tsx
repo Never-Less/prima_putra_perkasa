@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useViewPreference } from "../_hooks/use-view-preference";
 import { useI18n } from "../_i18n/provider";
 
 type PaginationControlsProps = {
@@ -90,6 +91,7 @@ export function PaginationControls({
   pageSizeOptions = [5, 10, 20, 50],
 }: PaginationControlsProps) {
   const { t } = useI18n();
+  const [, setLimit] = useViewPreference("limit", 10);
   const hasPagination = totalItems > 0;
   const paginationTokens = buildPaginationTokens(currentPage, totalPages);
 
@@ -100,7 +102,11 @@ export function PaginationControls({
           <span>{t("common.pagination.itemsPerPage")}</span>
           <select
             value={pageSize}
-            onChange={(event) => onPageSizeChange(Number(event.target.value))}
+            onChange={(event) => {
+              const limit = Number(event.target.value);
+              setLimit(limit);
+              onPageSizeChange(limit);
+            }}
             className="erp-field h-8 w-16 py-1"
           >
             {pageSizeOptions.map((option) => (

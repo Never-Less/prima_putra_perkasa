@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../_components/api-loading-state";
@@ -136,7 +137,7 @@ export function CustomerPageContent({ mode = "list", itemId = "" }: CustomerPage
     });
   }, []);
 
-  const loadCustomers = useCallback(async (options: { showLoading?: boolean } = {}) => {
+  const loadCustomers = useCallback(async (options: LoadOptions = {}) => {
     const { showLoading = true } = options;
 
     if (showLoading) {
@@ -177,7 +178,8 @@ export function CustomerPageContent({ mode = "list", itemId = "" }: CustomerPage
       const customerResult = await fetchCustomerList({
         ...filter,
         ...paginationQuery,
-      });
+      }, options.signal);
+      if (options.signal?.aborted) return;
       const customerRows = customerResult.items;
 
       setRows(customerRows);
@@ -191,6 +193,7 @@ export function CustomerPageContent({ mode = "list", itemId = "" }: CustomerPage
         return "";
       });
     } catch (error) {
+      if (options.signal?.aborted || (options.signal && !showLoading)) return;
       setRows([]);
       setPagination((prevPagination) => ({
         ...prevPagination,
@@ -207,15 +210,13 @@ export function CustomerPageContent({ mode = "list", itemId = "" }: CustomerPage
 
       setErrorMessage(t("customer.apiLoadError"));
     } finally {
-      if (showLoading) {
+      if (showLoading && !options.signal?.aborted) {
         setIsLoading(false);
       }
     }
   }, [filter, isFormMode, itemId, paginationQuery, t]);
 
-  useEffect(() => {
-    void loadCustomers();
-  }, [loadCustomers]);
+  useLiveLoad(loadCustomers, !isFormMode);
 
   const handleFilterChange = useCallback(
     <K extends keyof CustomerFilter,>(key: K, value: CustomerFilter[K]) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../_components/api-loading-state";
@@ -17,7 +18,7 @@ import {
   buildListRouteWithPagination,
   normalizePaginationQueryState,
   normalizeReturnPaginationQueryState,
-  normalizeStringFilterQueryState,
+
   type ServerPaginationMeta,
 } from "../_lib/pagination";
 import {
@@ -37,6 +38,7 @@ import { PurchaseOrderTableFilter } from "./_components/purchase-order-table-fil
 import {
   createPurchaseOrder,
   defaultPurchaseOrderFilter,
+  readOrderFilters,
   deletePurchaseOrder,
   fetchPurchaseOrderById,
   fetchPurchaseOrderList,
@@ -145,7 +147,7 @@ export function PurchaseOrderPageContent({ mode = "list", itemId = "" }: Purchas
       ),
     [searchParams]
   );
-  const initialFilterQuery = useMemo(() => normalizeStringFilterQueryState(searchParams, defaultPurchaseOrderFilter), [searchParams]);
+  const initialFilterQuery = useMemo(() => readOrderFilters(searchParams), [searchParams]);
   const initialSortValue = String(searchParams.get("sort") || defaultPurchaseOrderSort);
   const returnListState = useMemo(() => ({ ...initialFilterQuery, sort: initialSortValue }), [initialFilterQuery, initialSortValue]);
   const returnListPath = useMemo(
@@ -194,7 +196,7 @@ export function PurchaseOrderPageContent({ mode = "list", itemId = "" }: Purchas
     message: string;
   } | null>(null);
 
-  usePersistentListUrl({ enabled: !isFormMode, basePath: "/salesOrder", defaultFilter: defaultPurchaseOrderFilter, defaultPagination: defaultPurchaseOrderPaginationQuery, defaultSort: defaultPurchaseOrderSort, filter, pagination: paginationQuery, sort: sortValue, setFilter, setPagination: setPaginationQuery, setSort: setSortValue });
+  usePersistentListUrl({ enabled: !isFormMode, basePath: "/salesOrder", readFilter: readOrderFilters, defaultFilter: defaultPurchaseOrderFilter, defaultPagination: defaultPurchaseOrderPaginationQuery, defaultSort: defaultPurchaseOrderSort, filter, pagination: paginationQuery, sort: sortValue, setFilter, setPagination: setPaginationQuery, setSort: setSortValue });
   const [pendingShortcutConfirmation, setPendingShortcutConfirmation] =
     useState<PurchaseOrderShortcutConfirmation | null>(null);
 
@@ -207,7 +209,7 @@ export function PurchaseOrderPageContent({ mode = "list", itemId = "" }: Purchas
   }, []);
 
   const loadPurchaseOrders = useCallback(
-    async (options: { showLoading?: boolean } = {}) => {
+    async (options: LoadOptions = {}) => {
       const { showLoading = true } = options;
 
       if (showLoading) {
@@ -248,7 +250,8 @@ export function PurchaseOrderPageContent({ mode = "list", itemId = "" }: Purchas
         const purchaseOrderResult = await fetchPurchaseOrderList({
           ...filter,
           ...paginationQuery,
-        });
+        }, options.signal);
+        if (options.signal?.aborted) return [];
         const purchaseOrderRows = purchaseOrderResult.items;
         setRows(purchaseOrderRows);
         setPagination(purchaseOrderResult.pagination);
@@ -261,6 +264,7 @@ export function PurchaseOrderPageContent({ mode = "list", itemId = "" }: Purchas
           return "";
         });
       } catch (error) {
+        if (options.signal?.aborted || (options.signal && !showLoading)) return [];
         setRows([]);
         setPagination((prevPagination) => ({
           ...prevPagination,
@@ -277,7 +281,7 @@ export function PurchaseOrderPageContent({ mode = "list", itemId = "" }: Purchas
 
         setErrorMessage(t("purchaseOrder.apiLoadError"));
       } finally {
-        if (showLoading) {
+        if (showLoading && !options.signal?.aborted) {
           setIsLoading(false);
         }
       }
@@ -303,9 +307,7 @@ export function PurchaseOrderPageContent({ mode = "list", itemId = "" }: Purchas
     }
   }, [showToast, t]);
 
-  useEffect(() => {
-    void loadPurchaseOrders();
-  }, [loadPurchaseOrders]);
+  useLiveLoad(loadPurchaseOrders, !isFormMode);
 
   useEffect(() => {
     void loadOptions();
@@ -872,6 +874,9 @@ export function PurchaseOrderPageContent({ mode = "list", itemId = "" }: Purchas
               ) : (
                 <>
                   <PurchaseOrderTableFilter
+                    onArchived={(ids) => {
+                      if (ids.length) void loadPurchaseOrders({ showLoading: false });
+                    }}
                     rows={sortedRows}
                     filter={filter}
                     filteredCount={filteredCount}

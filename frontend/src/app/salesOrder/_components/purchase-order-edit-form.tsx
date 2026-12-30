@@ -1,5 +1,8 @@
 "use client";
 
+import type { CustomerItem } from "../../customer/_lib/customer";
+import { QuickParty } from "../../_components/quick-party";
+import { LoadingLabel } from "../../_components/api-loading-state";
 import { useMemo, useState } from "react";
 import { AppDateInput } from "../../_components/app-date-input";
 import {
@@ -21,10 +24,10 @@ import {
   type PurchaseOrderFormState,
   type PurchaseOrderInvoiceOption,
   type PurchaseOrderItem,
-  type SalesOrderWorkflowStatus,
 } from "../_lib/purchase-order";
 import { PurchaseOrderBarangSpreadsheet } from "./purchase-order-barang-spreadsheet";
 import { DocumentAuditLog } from "../../_components/document-audit-log";
+import { StatusFields } from "./status-fields";
 import { defaultPaymentTerm, formatPaymentTermLabel, normalizePaymentTerm, type PaymentTermType } from "../../_lib/payment-term";
 
 type PurchaseOrderEditFormProps = {
@@ -55,18 +58,10 @@ function createEmptyPurchaseOrderFormState(): PurchaseOrderFormState {
     paymentTerm: { ...defaultPaymentTerm },
     tanggalInvoice: "",
     noInvoice: "",
+    statusReason: "",
     workflowStatus: "toDeliver",
   };
 }
-
-const workflowStatusOptions: SalesOrderWorkflowStatus[] = [
-  "toDeliver",
-  "partlyDelivered",
-  "deliveredToBilled",
-  "partlyBilled",
-  "billed",
-  "paid",
-];
 
 function createPurchaseOrderDirtyValue(form: PurchaseOrderFormState) {
   const { barangRows, ...restForm } = form;
@@ -79,7 +74,7 @@ function createPurchaseOrderDirtyValue(form: PurchaseOrderFormState) {
 
 export function PurchaseOrderEditForm({
   item,
-  customerOptions = [],
+  customerOptions: initialOptions = [],
   invoiceOptions = [],
   isSaving = false,
   isDeleting = false,
@@ -92,6 +87,8 @@ export function PurchaseOrderEditForm({
   onCreateInvoice,
   onPrint,
 }: PurchaseOrderEditFormProps) {
+  const [addedOptions, setAddedOptions] = useState<CustomerItem[]>([]);
+  const customerOptions = useMemo(() => [...initialOptions, ...addedOptions], [initialOptions, addedOptions]);
   const { locale, t } = useI18n();
   const inputPlaceholder = (fieldKey: string) =>
     t("common.placeholder.input", { field: t(fieldKey) });
@@ -178,6 +175,7 @@ export function PurchaseOrderEditForm({
                 />
             </label>
 
+            <div className="sm:col-span-2">
             <label className="text-sm text-slate-700 dark:text-slate-200 sm:col-span-2">
               {t("field.namaCustomer")}
               <select
@@ -203,34 +201,15 @@ export function PurchaseOrderEditForm({
                 ))}
               </select>
             </label>
+              {!isSaving && !isDeleting && <QuickParty kind="customer" onCreated={item => {
+                setAddedOptions(current => [...current, item]);
+                setForm(prev => ({ ...prev, namaCustomer: item.id, paymentTerm: item.defaultPaymentTerm }));
+              }} />}
+            </div>
 
             {item ? (
-              <label className="text-sm text-slate-700 dark:text-slate-200 sm:col-span-2">
-                {t("field.workflowStatus")}
-                <select
-                  value={form.workflowStatus}
-                  onChange={(event) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      workflowStatus: event.target.value as SalesOrderWorkflowStatus,
-                    }))
-                  }
-                  className="mt-1 w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm dark:border-amber-800 dark:bg-slate-800 dark:text-slate-100"
-                >
-                  {workflowStatusOptions.map((status) => (
-                    <option key={status} value={status}>
-                      {t(`salesOrderDashboard.status.${status}`)}
-                    </option>
-                  ))}
-                </select>
-                <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">
-                  {t("purchaseOrder.form.workflowStatusHint", {
-                    automaticStatus: t(
-                      `salesOrderDashboard.status.${item.workflow?.automaticStatus || "toDeliver"}`
-                    ),
-                  })}
-                </span>
-              </label>
+              <StatusFields value={form} onChange={fields => setForm(prev => ({ ...prev, ...fields }))}
+                automatic={item.workflow?.automaticStatus || "toDeliver"} />
             ) : null}
 
             <div className="rounded-lg border border-sky-100 p-3 dark:border-slate-700 sm:col-span-2">
@@ -312,10 +291,11 @@ export function PurchaseOrderEditForm({
             <button
               type="button"
               onClick={() => void onSave?.(form, item)}
-              disabled={isSaving || isDeleting || isShortcutLoading}
+              disabled={isSaving || isDeleting || isShortcutLoading ||
+                (form.workflowStatus === "archived" && !form.statusReason.trim())}
               className="w-full rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:w-auto"
             >
-              {isSaving ? t("common.loading") : t("common.saveChanges")}
+              {isSaving ? <LoadingLabel /> : t("common.saveChanges")}
             </button>
             <button
               type="button"
@@ -347,7 +327,7 @@ export function PurchaseOrderEditForm({
                   disabled={isSaving || isDeleting || isShortcutLoading}
                   className="w-full rounded-lg border border-emerald-300 bg-white px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-900 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40 sm:w-auto"
                 >
-                  {isShortcutLoading ? t("common.loading") : t("purchaseOrder.shortcut.createSuratJalan")}
+                  {isShortcutLoading ? <LoadingLabel /> : t("purchaseOrder.shortcut.createSuratJalan")}
                 </button>
                 <button
                   type="button"
@@ -355,7 +335,7 @@ export function PurchaseOrderEditForm({
                   disabled={isSaving || isDeleting || isShortcutLoading}
                   className="w-full rounded-lg border border-indigo-300 bg-white px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-900 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40 sm:w-auto"
                 >
-                  {isShortcutLoading ? t("common.loading") : t("purchaseOrder.shortcut.createInvoice")}
+                  {isShortcutLoading ? <LoadingLabel /> : t("purchaseOrder.shortcut.createInvoice")}
                 </button>
                 <button
                   type="button"
@@ -363,7 +343,7 @@ export function PurchaseOrderEditForm({
                   disabled={isSaving || isDeleting || isShortcutLoading}
                   className="w-full rounded-lg border border-red-300 bg-white px-4 py-2 text-sm text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/40 sm:w-auto"
                 >
-                  {isDeleting ? t("common.loading") : t("common.delete")}
+                  {isDeleting ? <LoadingLabel /> : t("common.delete")}
                 </button>
               </>
             ) : null}

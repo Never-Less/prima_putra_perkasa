@@ -1,8 +1,6 @@
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider, fetchAdminList } from "../../_lib/admin-data";
 import { decodeHtmlEntities } from "../../_lib/html-entities";
 import {
-  buildListQueryString,
-  normalizeServerPaginationMeta,
   type PaginationQueryState,
   type ServerListResult,
 } from "../../_lib/pagination";
@@ -43,18 +41,6 @@ export const defaultCustomerFilter: CustomerFilter = {
   atasNama: "",
 };
 
-type CustomerListResponse = {
-  customers?: unknown[];
-  pagination?: unknown;
-  summary?: {
-    totalRows?: unknown;
-  };
-};
-
-type CustomerResponse = {
-  customer?: unknown;
-};
-
 export const customerNameOptions: string[] = [];
 
 function toText(value: unknown) {
@@ -73,7 +59,7 @@ function toDecodedText(value: unknown) {
   return decodeHtmlEntities(toText(value));
 }
 
-function toCustomerItem(value: unknown): CustomerItem | null {
+export function toCustomerItem(value: unknown): CustomerItem | null {
   if (!value || typeof value !== "object") {
     return null;
   }
@@ -108,39 +94,17 @@ function toNormalizedCustomerPayload(form: CustomerFormState) {
 }
 
 export async function fetchCustomerRows() {
-  const response = await requestApi<CustomerListResponse>("/api/customers");
-
-  if (!response || !Array.isArray(response.customers)) {
-    return [];
-  }
-
-  return response.customers.map(toCustomerItem).filter((row): row is CustomerItem => Boolean(row));
+  const { data } = await dataProvider.getList("customers", {});
+  return data.map(toCustomerItem).filter((item): item is CustomerItem => Boolean(item));
 }
 
-export async function fetchCustomerList(query: CustomerListQuery): Promise<ServerListResult<CustomerItem>> {
-  const requestPath = `/api/customers${buildListQueryString({
-    nama: query.nama,
-    alamat: query.alamat,
-    npwp: query.npwp,
-    atasNama: query.atasNama,
-    page: query.page,
-    limit: query.limit,
-  })}`;
-  const response = await requestApi<CustomerListResponse>(requestPath);
-  const items = Array.isArray(response?.customers)
-    ? response.customers.map(toCustomerItem).filter((row): row is CustomerItem => Boolean(row))
-    : [];
-  const pagination = normalizeServerPaginationMeta(response?.pagination, {
-    page: query.page,
-    limit: query.limit,
-  });
-  const totalRows = Number(response?.summary?.totalRows);
+export async function fetchCustomerList(query: CustomerListQuery, signal?: AbortSignal): Promise<ServerListResult<CustomerItem>> {
+  return fetchAdminList("customers", query, toCustomerItem, signal);
+}
 
-  return {
-    items,
-    pagination,
-    totalRows: Number.isFinite(totalRows) && totalRows >= 0 ? totalRows : pagination.totalItems,
-  };
+export async function fetchCustomersByIds(ids: string[]) {
+  const { data } = await dataProvider.getMany("customers", { ids });
+  return data.map(toCustomerItem).filter((item): item is CustomerItem => !!item);
 }
 
 export async function fetchCustomerById(id: string) {
@@ -150,37 +114,28 @@ export async function fetchCustomerById(id: string) {
     return null;
   }
 
-  const response = await requestApi<CustomerResponse>(`/api/customers/${customerId}`);
-  return toCustomerItem(response?.customer);
+  const { data } = await dataProvider.getOne("customers", { id: customerId });
+  return toCustomerItem(data);
 }
 
 export async function createCustomer(form: CustomerFormState) {
   const payload = toNormalizedCustomerPayload(form);
-  const response = await requestApi<CustomerResponse>("/api/customers", {
-    method: "POST",
-    body: payload,
-    invalidateCachePaths: "/api/customers",
+  const { data } = await dataProvider.create("customers", {
+    data: payload,
   });
-
-  return toCustomerItem(response?.customer);
+  return toCustomerItem(data);
 }
 
 export async function updateCustomer(id: string, form: CustomerFormState) {
   const payload = toNormalizedCustomerPayload(form);
-  const response = await requestApi<CustomerResponse>(`/api/customers/${id}`, {
-    method: "PUT",
-    body: payload,
-    invalidateCachePaths: "/api/customers",
+  const { data } = await dataProvider.update("customers", {
+    id, previousData: { id }, data: payload,
   });
-
-  return toCustomerItem(response?.customer);
+  return toCustomerItem(data);
 }
 
 export async function deleteCustomer(id: string) {
-  await requestApi(`/api/customers/${id}`, {
-    method: "DELETE",
-    invalidateCachePaths: "/api/customers",
-  });
+  await dataProvider.delete("customers", { id });
 }
 
 function normalize(value: unknown) {

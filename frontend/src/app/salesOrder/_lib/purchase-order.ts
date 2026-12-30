@@ -1,9 +1,7 @@
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider, fetchAdminList } from "../../_lib/admin-data";
 import { formatAppDate, toInputDateValue } from "../../_lib/date";
 import { decodeHtmlEntities } from "../../_lib/html-entities";
 import {
-  buildListQueryString,
-  normalizeServerPaginationMeta,
   type PaginationQueryState,
   type ServerListResult,
 } from "../../_lib/pagination";
@@ -30,13 +28,10 @@ export type PurchaseOrderBarangFormRow = {
   hargaSatuan: string;
 };
 
-export type SalesOrderWorkflowStatus =
-  | "toDeliver"
-  | "partlyDelivered"
-  | "deliveredToBilled"
-  | "partlyBilled"
-  | "billed"
-  | "paid";
+export const workflowStatusOptions = [
+  "toDeliver", "partlyDelivered", "deliveredToBilled", "partlyBilled", "billed", "paid", "archived",
+] as const;
+export type SalesOrderWorkflowStatus = typeof workflowStatusOptions[number];
 
 export type SalesOrderDocumentReference = {
   id: string;
@@ -57,6 +52,7 @@ export type SalesOrderItemProgress = {
 
 export type SalesOrderWorkflow = {
   status: SalesOrderWorkflowStatus;
+  statusReason: string;
   automaticStatus: SalesOrderWorkflowStatus;
   isManualStatus: boolean;
   deliveryStatus: "notDelivered" | "partial" | "complete";
@@ -99,19 +95,58 @@ export type PurchaseOrderInvoiceOption = {
   noInvoice: string;
 };
 
-export type PurchaseOrderFilter = {
-  noPo: string;
-  workflowStatus: "" | "withoutSuratJalan" | "readyForInvoice";
-  namaCustomer: string;
-  namaBarang: string;
-  noInvoice: string;
-  tanggalPoDari: string;
-  tanggalPoSampai: string;
-  tanggalInvoiceDari: string;
-  tanggalInvoiceSampai: string;
-  nominalPoMin: string;
-  nominalPoMax: string;
+type FilterDefinition = {
+  label: string;
+  kind?: "date" | "number" | "integer";
+  choices?: ReadonlyArray<readonly [string, string]>;
 };
+
+// The list, URL and print view share one set of document fields and enum labels.
+export const orderFilterFields = {
+  workflowStatus: { label: "field.workflowStatus",
+    choices: workflowStatusOptions.map(status => [status, "salesOrderDashboard.status." + status] as const) },
+  noPo: { label: "field.noPo" },
+  namaCustomer: { label: "field.namaCustomer" },
+  tanggalPoDari: { label: "field.tanggalPoDari", kind: "date" },
+  tanggalPoSampai: { label: "field.tanggalPoSampai", kind: "date" },
+  nominalPoMin: { label: "field.nominalPoMin", kind: "number" },
+  nominalPoMax: { label: "field.nominalPoMax", kind: "number" },
+  paymentTermType: { label: "field.paymentTermType", choices: [
+    ["net", "paymentTerm.net"], ["cashBeforeDelivery", "paymentTerm.cashBeforeDelivery"],
+    ["cashOnDelivery", "paymentTerm.cashOnDelivery"], ["dpNet", "paymentTerm.dpNet"],
+  ] },
+  netDays: { label: "field.netDays", kind: "integer" },
+  namaBarang: { label: "field.namaBarang" },
+  spesifikasi: { label: "field.spesifikasi" },
+  unit: { label: "field.unit" },
+  kuantitasMin: { label: "field.kuantitasMin", kind: "number" },
+  kuantitasMax: { label: "field.kuantitasMax", kind: "number" },
+  hargaSatuanMin: { label: "field.hargaSatuanMin", kind: "number" },
+  hargaSatuanMax: { label: "field.hargaSatuanMax", kind: "number" },
+  jumlahMin: { label: "field.jumlahMin", kind: "number" },
+  jumlahMax: { label: "field.jumlahMax", kind: "number" },
+  deliveryStatus: { label: "view.delivery", choices: ["notDelivered", "partial", "complete"]
+    .map(status => [status, "suratJalan.deliveryStatus." + status] as const) },
+  noSuratJalan: { label: "field.noSuratJalan" },
+  tanggalSuratJalanDari: { label: "field.tanggalSuratJalanDari", kind: "date" },
+  tanggalSuratJalanSampai: { label: "field.tanggalSuratJalanSampai", kind: "date" },
+  noInvoice: { label: "field.noInvoice" },
+  tanggalInvoiceDari: { label: "field.tanggalInvoiceDari", kind: "date" },
+  tanggalInvoiceSampai: { label: "field.tanggalInvoiceSampai", kind: "date" },
+  isPaid: { label: "field.isPaid", choices: [["true", "view.yes"], ["false", "view.no"]] },
+  statusReason: { label: "salesOrderDashboard.archiveReason" },
+  revision: { label: "view.revision", kind: "integer" },
+  revisionReason: { label: "field.revisionReason" },
+} satisfies Record<string, FilterDefinition>;
+
+export type PurchaseOrderFilter = Record<keyof typeof orderFilterFields, string>;
+export const orderFilters = Object.entries(orderFilterFields) as [keyof PurchaseOrderFilter, FilterDefinition][];
+export function readOrderFilters(params: Pick<URLSearchParams, "get">): PurchaseOrderFilter {
+  return Object.fromEntries(orderFilters.map(([key, { choices }]) => {
+    const value = params.get(key)?.trim() || "";
+    return [key, !choices || choices.some(([id]) => id === value) ? value : ""];
+  })) as PurchaseOrderFilter;
+}
 
 export type PurchaseOrderFormState = {
   noPo: string;
@@ -122,70 +157,19 @@ export type PurchaseOrderFormState = {
   paymentTerm: PaymentTerm;
   tanggalInvoice: string;
   noInvoice: string;
+  statusReason: string;
   workflowStatus: SalesOrderWorkflowStatus;
 };
 
 export type PurchaseOrderListQuery = PurchaseOrderFilter & PaginationQueryState;
-
-type PurchaseOrderListResponse = {
-  purchaseOrders?: unknown[];
-  pagination?: unknown;
-  summary?: {
-    totalRows?: unknown;
-  };
-};
-
-type PurchaseOrderResponse = {
-  purchaseOrder?: unknown;
-};
 
 type PurchaseOrderOptionsResponse = {
   customerOptions?: unknown[];
   invoiceOptions?: unknown[];
 };
 
-const purchaseOrderMutationCachePaths = [
-  "/api/purchase-orders",
-  "/api/surat-jalan",
-  "/api/invoices",
-];
 
-function buildPurchaseOrderListQueryString(
-  query: Partial<PurchaseOrderListQuery>,
-  options: { includePagination?: boolean } = {}
-) {
-  const { includePagination = true } = options;
-
-  return buildListQueryString({
-    noPo: query.noPo,
-    workflowStatus: query.workflowStatus,
-    namaCustomer: query.namaCustomer,
-    namaBarang: query.namaBarang,
-    noInvoice: query.noInvoice,
-    tanggalPoDari: query.tanggalPoDari,
-    tanggalPoSampai: query.tanggalPoSampai,
-    tanggalInvoiceDari: query.tanggalInvoiceDari,
-    tanggalInvoiceSampai: query.tanggalInvoiceSampai,
-    nominalPoMin: query.nominalPoMin,
-    nominalPoMax: query.nominalPoMax,
-    page: includePagination ? query.page : undefined,
-    limit: includePagination ? query.limit : undefined,
-  });
-}
-
-export const defaultPurchaseOrderFilter: PurchaseOrderFilter = {
-  noPo: "",
-  workflowStatus: "",
-  namaCustomer: "",
-  namaBarang: "",
-  noInvoice: "",
-  tanggalPoDari: "",
-  tanggalPoSampai: "",
-  tanggalInvoiceDari: "",
-  tanggalInvoiceSampai: "",
-  nominalPoMin: "",
-  nominalPoMax: "",
-};
+export const defaultPurchaseOrderFilter = readOrderFilters(new URLSearchParams());
 
 function toText(value: unknown) {
   if (typeof value === "string") {
@@ -260,14 +244,7 @@ function parseReferenceId(value: unknown) {
 function normalizeWorkflow(value: unknown): SalesOrderWorkflow | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
-  const validStatuses: SalesOrderWorkflowStatus[] = [
-    "toDeliver",
-    "partlyDelivered",
-    "deliveredToBilled",
-    "partlyBilled",
-    "billed",
-    "paid",
-  ];
+  const validStatuses = workflowStatusOptions;
   const status = String(row.status || "") as SalesOrderWorkflowStatus;
   if (!validStatuses.includes(status)) return null;
   const automaticStatus = String(row.automaticStatus || status) as SalesOrderWorkflowStatus;
@@ -316,6 +293,7 @@ function normalizeWorkflow(value: unknown): SalesOrderWorkflow | null {
 
   return {
     status,
+    statusReason: String(row.statusReason || ""),
     automaticStatus: validStatuses.includes(automaticStatus) ? automaticStatus : status,
     isManualStatus: Boolean(row.isManualStatus),
     deliveryStatus:
@@ -453,44 +431,20 @@ function toNormalizedPurchaseOrderPayload(form: PurchaseOrderFormState) {
     paymentTerm: normalizePaymentTerm(form.paymentTerm || defaultPaymentTerm),
     tanggalInvoice: tanggalInvoice || null,
     noInvoice: noInvoice || null,
+    statusReason: form.statusReason,
     workflowStatus: form.workflowStatus,
   };
 }
 
 export async function fetchPurchaseOrderList(
-  query: PurchaseOrderListQuery
+  query: PurchaseOrderListQuery, signal?: AbortSignal
 ): Promise<ServerListResult<PurchaseOrderItem>> {
-  const requestPath = `/api/purchase-orders${buildPurchaseOrderListQueryString(query)}`;
-  const response = await requestApi<PurchaseOrderListResponse>(requestPath);
-  const items = Array.isArray(response?.purchaseOrders)
-    ? response.purchaseOrders
-        .map(toPurchaseOrderItem)
-        .filter((item): item is PurchaseOrderItem => Boolean(item))
-    : [];
-  const pagination = normalizeServerPaginationMeta(response?.pagination, {
-    page: query.page,
-    limit: query.limit,
-  });
-  const totalRows = Number(response?.summary?.totalRows);
-
-  return {
-    items,
-    pagination,
-    totalRows: Number.isFinite(totalRows) && totalRows >= 0 ? totalRows : pagination.totalItems,
-  };
+  return fetchAdminList("purchase-orders", query, toPurchaseOrderItem, signal);
 }
 
 export async function fetchPurchaseOrderExportRows(query: PurchaseOrderFilter) {
-  const requestPath = `/api/purchase-orders${buildPurchaseOrderListQueryString(query, {
-    includePagination: false,
-  })}`;
-  const response = await requestApi<PurchaseOrderListResponse>(requestPath);
-
-  return Array.isArray(response?.purchaseOrders)
-    ? response.purchaseOrders
-        .map(toPurchaseOrderItem)
-        .filter((item): item is PurchaseOrderItem => Boolean(item))
-    : [];
+  const { data } = await dataProvider.getList("purchase-orders", { filter: query });
+  return data.map(toPurchaseOrderItem).filter((item): item is PurchaseOrderItem => Boolean(item));
 }
 
 export async function fetchPurchaseOrderById(id: string) {
@@ -500,12 +454,12 @@ export async function fetchPurchaseOrderById(id: string) {
     return null;
   }
 
-  const response = await requestApi<PurchaseOrderResponse>(`/api/purchase-orders/${purchaseOrderId}`);
-  return toPurchaseOrderItem(response?.purchaseOrder);
+  const { data } = await dataProvider.getOne("purchase-orders", { id: purchaseOrderId });
+  return toPurchaseOrderItem(data);
 }
 
 export async function fetchPurchaseOrderOptions() {
-  const response = await requestApi<PurchaseOrderOptionsResponse>("/api/purchase-orders/options");
+  const response = await dataProvider.request<PurchaseOrderOptionsResponse>("/api/purchase-orders/options");
 
   return {
     customerOptions: Array.isArray(response?.customerOptions)
@@ -522,13 +476,10 @@ export async function fetchPurchaseOrderOptions() {
 }
 
 export async function createPurchaseOrder(form: PurchaseOrderFormState) {
-  const response = await requestApi<PurchaseOrderResponse>("/api/purchase-orders", {
-    method: "POST",
-    body: toNormalizedPurchaseOrderPayload(form),
-    invalidateCachePaths: purchaseOrderMutationCachePaths,
+  const { data } = await dataProvider.create("purchase-orders", {
+    data: toNormalizedPurchaseOrderPayload(form),
   });
-
-  return toPurchaseOrderItem(response?.purchaseOrder);
+  return toPurchaseOrderItem(data);
 }
 
 export async function updatePurchaseOrder(
@@ -537,22 +488,16 @@ export async function updatePurchaseOrder(
   options: { continueOnValidationWarning?: boolean } = {}
 ) {
   const payload = toNormalizedPurchaseOrderPayload(form);
-  const response = await requestApi<PurchaseOrderResponse>(`/api/purchase-orders/${id}`, {
-    method: "PUT",
-    body: options.continueOnValidationWarning
+  const { data } = await dataProvider.update("purchase-orders", {
+    id, previousData: { id }, data: options.continueOnValidationWarning
       ? { ...payload, continueOnValidationWarning: true }
       : payload,
-    invalidateCachePaths: purchaseOrderMutationCachePaths,
   });
-
-  return toPurchaseOrderItem(response?.purchaseOrder);
+  return toPurchaseOrderItem(data);
 }
 
 export async function deletePurchaseOrder(id: string) {
-  await requestApi(`/api/purchase-orders/${id}`, {
-    method: "DELETE",
-    invalidateCachePaths: purchaseOrderMutationCachePaths,
-  });
+  await dataProvider.delete("purchase-orders", { id });
 }
 
 export function formatTanggal(value: string | null, locale: Locale = "id") {
@@ -673,6 +618,7 @@ export function toPurchaseOrderFormState(item: PurchaseOrderItem): PurchaseOrder
     paymentTerm: normalizePaymentTerm(item.paymentTerm),
     tanggalInvoice: toInputDate(item.tanggalInvoice),
     noInvoice: item.noInvoice,
+    statusReason: item.workflow?.statusReason || "",
     workflowStatus: item.workflow?.status || "toDeliver",
   };
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import type { CustomerItem } from "../../customer/_lib/customer";
+import { QuickParty } from "../../_components/quick-party";
+import { LoadingLabel } from "../../_components/api-loading-state";
 import Select, { type MultiValue, type StylesConfig } from "react-select";
 import { useMemo, useState } from "react";
 import { AppDateInput } from "../../_components/app-date-input";
@@ -108,7 +111,7 @@ function createInvoiceDirtyValue(form: InvoiceFormState) {
 export function InvoiceEditForm({
   item,
   initialForm,
-  customerOptions = [],
+  customerOptions: initialOptions = [],
   suratJalanOptions = [],
   isSaving = false,
   isDeleting = false,
@@ -117,6 +120,8 @@ export function InvoiceEditForm({
   onNewData,
   onDelete,
 }: InvoiceEditFormProps) {
+  const [addedOptions, setAddedOptions] = useState<CustomerItem[]>([]);
+  const customerOptions = useMemo(() => [...initialOptions, ...addedOptions], [initialOptions, addedOptions]);
   const { locale, t } = useI18n();
   const { theme } = useTheme();
   const inputPlaceholder = (fieldKey: string) =>
@@ -657,6 +662,7 @@ export function InvoiceEditForm({
               </div>
             </label>
 
+            <div className="sm:col-span-2">
             <label className="text-sm text-slate-700 dark:text-slate-200 sm:col-span-2">
               {t("field.namaCustomer")}
               {isCustomerAutoSelected ? (
@@ -685,6 +691,11 @@ export function InvoiceEditForm({
                 ))}
               </select>
             </label>
+              {!isSaving && !isDeleting && !isCustomerAutoSelected && <QuickParty kind="customer" onCreated={item => {
+                setAddedOptions(current => [...current, item]);
+                setForm(prev => ({ ...prev, idCustomer: item.id, paymentTerm: item.defaultPaymentTerm }));
+              }} />}
+            </div>
 
             <div className="rounded-lg border border-sky-100 p-3 dark:border-slate-700 sm:col-span-2">
               <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{t("field.paymentTerm")}</p>
@@ -817,7 +828,7 @@ export function InvoiceEditForm({
               disabled={isSaving || isDeleting || isPaymentDateMissing}
               className="w-full rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:w-auto"
             >
-              {isSaving ? t("common.loading") : t("common.saveChanges")}
+              {isSaving ? <LoadingLabel /> : t("common.saveChanges")}
             </button>
             <button
               type="button"
@@ -842,7 +853,7 @@ export function InvoiceEditForm({
                 disabled={isSaving || isDeleting}
                 className="w-full rounded-lg border border-red-300 bg-white px-4 py-2 text-sm text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/40 sm:w-auto"
               >
-                {isDeleting ? t("common.loading") : t("common.delete")}
+                {isDeleting ? <LoadingLabel /> : t("common.delete")}
               </button>
             ) : null}
           </div>

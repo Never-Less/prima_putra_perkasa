@@ -104,9 +104,10 @@ const purchaseOrderSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    statusReason: { type: String, trim: true, maxlength: 500, default: "" },
     workflowStatusManual: {
       type: String,
-      enum: ["toDeliver", "partlyDelivered", "deliveredToBilled", "partlyBilled", "billed", "paid"],
+      enum: ["toDeliver", "partlyDelivered", "deliveredToBilled", "partlyBilled", "billed", "paid", "archived"],
       default: null,
     },
     workflowStatusManualFingerprint: {

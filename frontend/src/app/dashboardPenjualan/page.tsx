@@ -1,11 +1,14 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
 import { BarChart3, CircleDollarSign, ReceiptText, TrendingUp, UsersRound } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../_components/api-loading-state";
 import { useI18n } from "../_i18n/provider";
-import { ApiRequestError, requestApi } from "../_lib/api-client";
+import { useDataProvider } from "ra-core";
+import type { AdminDataProvider } from "../_lib/admin-data";
+import { ApiRequestError } from "../_lib/api-client";
 import { formatRupiah } from "../invoice/_lib/invoice";
 import { readPersistentQueryValues, usePersistentQueryValues } from "../_hooks/use-persistent-query-values";
 
@@ -18,6 +21,7 @@ type SalesDashboardData = {
 const dashboardFilterDefaults = { months: "12" };
 
 export default function SalesDashboardPage() {
+  const provider = useDataProvider<AdminDataProvider>();
   const { locale, t } = useI18n();
   const searchParams = useSearchParams();
   const initialFilter = readPersistentQueryValues(searchParams, dashboardFilterDefaults);
@@ -28,20 +32,21 @@ export default function SalesDashboardPage() {
   const restoreFilter = useCallback((values: typeof dashboardFilterDefaults) => setMonths(values.months), []);
   usePersistentQueryValues({ basePath: "/dashboardPenjualan", values: { months }, defaults: dashboardFilterDefaults, onRestore: restoreFilter });
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
+  const loadData = useCallback(async ({ signal, showLoading = true }: LoadOptions = {}) => {
+    if (showLoading) setIsLoading(true);
     setError("");
     try {
-      setData(await requestApi<SalesDashboardData>(`/api/dashboards/sales?months=${months}`));
+      setData(await provider.request<SalesDashboardData>(`/api/dashboards/sales?months=${months}`, { signal }));
     } catch (loadError) {
+      if (signal?.aborted || !showLoading) return;
       setData(null);
       setError(loadError instanceof ApiRequestError ? loadError.message : t("salesDashboard.loadError"));
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) setIsLoading(false);
     }
-  }, [months, t]);
+  }, [months, provider, t]);
 
-  useEffect(() => { void loadData(); }, [loadData]);
+  useLiveLoad(loadData);
   const maxMonthly = useMemo(() => Math.max(...(data?.monthly.map((row) => row.revenue) || [0]), 1), [data]);
   const maxCustomer = useMemo(() => Math.max(...(data?.topCustomers.map((row) => row.revenue) || [0]), 1), [data]);
 
@@ -56,7 +61,7 @@ export default function SalesDashboardPage() {
           [CircleDollarSign, t("salesDashboard.revenue"), formatRupiah(data.summary.revenue, locale)],
           [ReceiptText, t("salesDashboard.invoiceCount"), String(data.summary.invoiceCount)],
           [TrendingUp, t("salesDashboard.averageInvoice"), formatRupiah(data.summary.averageInvoice, locale)],
-          [UsersRound, t("salesDashboard.unpaid"), `${data.summary.unpaidCount} · ${formatRupiah(data.summary.unpaidAmount, locale)}`],
+          [UsersRound, t("salesDashboard.unpaid"), `${data.summary.unpaidCount} Â· ${formatRupiah(data.summary.unpaidAmount, locale)}`],
         ].map(([Icon, label, value]) => { const IconComponent = Icon as typeof CircleDollarSign; return <article key={String(label)} className="erp-panel p-4"><IconComponent className="h-5 w-5 text-blue-600" /><p className="mt-3 text-xs font-medium uppercase text-slate-500">{String(label)}</p><p className="mt-1 text-lg font-semibold text-slate-950 dark:text-white">{String(value)}</p></article>; })}
       </section>
       <section className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">

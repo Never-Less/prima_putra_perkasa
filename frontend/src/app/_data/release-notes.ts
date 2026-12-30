@@ -15,54 +15,33 @@ export type ReleaseNote = {
 // Urutkan dari rilis terbaru. Tambahkan satu entry pada setiap commit perubahan aplikasi.
 export const releaseNotes: ReleaseNote[] = [
   {
-    id: "2026-12-11-outstanding-report-print-layout",
-    version: "2026.12.11",
-    date: "2026-12-11",
-    title: "Tabel Laporan Piutang Lebih Ringkas",
-    summary: "Saat laporan dicetak atau disimpan sebagai PDF, tabel bulan berikutnya dapat dimulai di sisa ruang halaman dengan jarak pemisah antarbulan.",
+    id: "2026-12-30-sales-order-filters",
+    version: "2026.12.30",
+    date: "2026-12-30",
+    title: "Filter Dokumen dan Pengaturan Tabel",
+    summary: "Pilih filter dan kolom yang dibutuhkan. Status proses Sales Order kini sama di tabel, form, ekspor, dan dashboard.",
     sections: [
       {
-        title: "Laporan Piutang",
+        title: "Sales Order",
         changes: [
-          "Sel tabel lebih pendek sehingga lebih banyak baris invoice muat dalam satu halaman. Ukuran teks tetap mengikuti pilihan pratinjau.",
-          "Jika tabel berlanjut ke halaman berikutnya, setiap baris invoice tetap utuh dan total bulanan hanya muncul di akhir tabel.",
-        ],
-      },
-    ],
-  },
-  {
-    id: "2026-12-07-export-table-text-size",
-    version: "2026.12.07",
-    date: "2026-12-07",
-    title: "Ukuran Teks Isi Tabel pada Dokumen dan Laporan",
-    summary: "Ukuran teks isi tabel kini dapat dipilih saat melihat pratinjau, mencetak dokumen, atau menyimpannya sebagai PDF.",
-    sections: [
-      {
-        title: "Pratinjau dan Cetak",
-        changes: [
-          "Standar memakai ukuran asli setiap template. Kecil mengurangi ukuran teks sebesar 2 px dan Besar menambahnya sebesar 2 px.",
+          "Filter SO berdasarkan tujuh status proses, rincian barang, syarat pembayaran, Surat Jalan, invoice, dan revisi.",
+          "Arsipkan satu atau beberapa SO dengan alasan yang wajib diisi.",
+          "Dashboard memuat 10 kartu pertama per status. Gunakan tombol Muat lebih banyak untuk melihat kartu berikutnya.",
         ],
       },
       {
-        title: "Invoice dan Surat Jalan",
+        title: "Tabel dan formulir",
         changes: [
-          "Pembagian halaman dihitung ulang saat ukuran teks berubah agar baris barang mendapat ruang sesuai kebutuhan.",
+          "Tambahkan atau hapus filter sesuai kebutuhan, simpan kombinasi filter, dan atur urutan serta lebar kolom per akun di browser.",
+          "Pilih baris pada halaman aktif untuk diekspor ke CSV sesuai hak akses.",
+          "Tambahkan customer atau supplier langsung dari formulir transaksi yang mendukungnya.",
         ],
       },
-    ],
-  },
-  {
-    id: "2026-12-07-invoice-print-pagination",
-    version: "2026.12.07",
-    date: "2026-12-07",
-    title: "Perbaikan Pemisahan Halaman Invoice",
-    summary: "Nama barang yang terdiri dari beberapa baris tetap terbaca saat dicetak di dekat batas halaman.",
-    sections: [
       {
-        title: "Export Invoice",
+        title: "Navigasi dan pemuatan data",
         changes: [
-          "Pratinjau dan hasil cetak memakai tata letak yang sama untuk invoice standar dan Meiloon.",
-          "Jika ruang tersisa terlalu sempit, baris barang dipindahkan utuh ke halaman berikutnya dengan memperhitungkan ruang untuk ringkasan pembayaran.",
+          "Menu samping menyembunyikan Dashboard Penjualan, Dashboard Finance, dan Kas & Bank. Halamannya tetap tersedia melalui tautan langsung.",
+          "Indikator berputar menandai proses pemuatan. Daftar dan laporan keuangan tahunan menggunakan lebih sedikit permintaan data.",
         ],
       },
     ],

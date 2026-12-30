@@ -11,13 +11,14 @@ import {
 } from "react";
 import { BookOpen, Download, Plus, RefreshCw, X, Landmark, Pencil, Trash2, Power, Archive, ChevronRight, FileText } from "lucide-react";
 import { AppDateInput } from "../_components/app-date-input";
-import { ApiLoadingState } from "../_components/api-loading-state";
+import { ApiLoadingState, LoadingSpinner } from "../_components/api-loading-state";
 import { useI18n } from "../_i18n/provider";
 import { readPersistentQueryValues } from "../_hooks/use-persistent-query-values";
 import { useDialogFocus } from "../_hooks/use-dialog-focus";
 import { buildListQueryString } from "../_lib/pagination";
 import { safePageReturn } from "../_lib/return-url";
-import { ApiRequestError, requestApi } from "../_lib/api-client";
+import { dataProvider } from "../_lib/admin-data";
+import { ApiRequestError } from "../_lib/api-client";
 import { ActionForm } from "./_components/action-form";
 import { LedgerTable } from "./_components/ledger-table";
 import { JournalActions } from "./_components/journal-actions";
@@ -127,7 +128,7 @@ function Workspace() {
     const abort = new AbortController();
     let active = true;
     const get = <T,>(path: string) =>
-      requestApi<T>(`/api/finance${path}`, {
+      dataProvider.request<T>(`/api/finance${path}`, {
         cache: "no-store",
         signal: abort.signal,
       });
@@ -243,7 +244,7 @@ function Workspace() {
     setNotice("");
     setSavedJournalId("");
     try {
-      const result = await requestApi<{ journal?: Journal }>(
+      const result = await dataProvider.request<{ journal?: Journal }>(
         `/api/finance${path}`,
         {
           method,
@@ -423,7 +424,7 @@ function Workspace() {
           <p className="finance-header-description">{t("finance.pageDescription." + (tab === "journals" && query.accountId ? "register" : tab))}</p>
         </div>
         <div className="finance-header-actions">
-          <button className="erp-icon-button" title={t("finance.refresh")} aria-label={t("finance.refresh")} onClick={() => setRevision((r) => r + 1)} disabled={loading || busy}><RefreshCw size={17} className={loading ? "animate-spin" : ""} /></button>
+          <button className="erp-icon-button" title={t("finance.refresh")} aria-label={t("finance.refresh")} onClick={() => setRevision((r) => r + 1)} disabled={loading || busy}>{loading ? <LoadingSpinner /> : <RefreshCw size={17} />}</button>
           {primaryAction && button(primaryAction[0], primaryAction[1], true)}
           {tab === "reports" && data && <button className="erp-button erp-button-primary" onClick={exportReport}><Download size={17} />{t("finance.exportCsv")}</button>}
         </div>

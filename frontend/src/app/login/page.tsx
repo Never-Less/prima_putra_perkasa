@@ -1,25 +1,16 @@
 "use client";
 
+import { LoadingLabel } from "../_components/api-loading-state";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiRequestError, requestApi } from "../_lib/api-client";
+import { ApiRequestError } from "../_lib/api-client";
 import { useI18n } from "../_i18n/provider";
 import { ThemeToggle } from "../_components/theme-toggle";
-import {
-  getStoredAccessToken,
-  isAccessTokenExpired,
-  refreshAuthSession,
-  saveAuthSession,
-} from "../_lib/auth-session";
-
-type LoginResponse = {
-  accessToken?: string;
-  refreshToken?: string;
-  user?: unknown;
-};
+import { useAuthProvider } from "ra-core";
 
 export default function LoginPage() {
   const router = useRouter();
+  const auth = useAuthProvider()!;
   const { t } = useI18n();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -29,33 +20,16 @@ export default function LoginPage() {
   useEffect(() => {
     let mounted = true;
 
-    async function redirectIfAlreadyAuthenticated() {
-      const accessToken = getStoredAccessToken();
-
-      if (!accessToken) {
-        return;
-      }
-
-      if (!isAccessTokenExpired(accessToken)) {
-        if (mounted) {
-          router.replace("/");
-        }
-        return;
-      }
-
-      const refreshedAccessToken = await refreshAuthSession();
-
-      if (refreshedAccessToken && mounted) {
-        router.replace("/");
-      }
-    }
-
-    void redirectIfAlreadyAuthenticated();
+    void auth.checkAuth({}).then(() => {
+      if (mounted) router.replace("/");
+    }).catch(() => {
+      // The login form is already visible for anonymous users.
+    });
 
     return () => {
       mounted = false;
     };
-  }, [router]);
+  }, [auth, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,23 +45,7 @@ export default function LoginPage() {
     setErrorMessage("");
 
     try {
-      const payload = await requestApi<LoginResponse>("/api/auth/login", {
-        method: "POST",
-        body: {
-          username: normalizedUsername,
-          password,
-        },
-      });
-
-      if (!payload?.accessToken) {
-        throw new Error("accessToken is missing");
-      }
-
-      saveAuthSession({
-        accessToken: payload.accessToken,
-        refreshToken: payload.refreshToken,
-        user: payload.user,
-      });
+      await auth.login({ username: normalizedUsername, password });
       router.replace("/");
       router.refresh();
     } catch (error) {
@@ -144,7 +102,7 @@ export default function LoginPage() {
             disabled={isLoading}
             className="w-full rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
           >
-            {isLoading ? t("common.loading") : t("login.submit")}
+            {isLoading ? <LoadingLabel /> : t("login.submit")}
           </button>
         </form>
       </section>

@@ -1,5 +1,8 @@
 "use client";
 
+import type { CustomerItem } from "../../customer/_lib/customer";
+import { QuickParty } from "../../_components/quick-party";
+import { LoadingLabel } from "../../_components/api-loading-state";
 import { useMemo, useState } from "react";
 import Select from "react-select";
 import type { SingleValue, StylesConfig } from "react-select";
@@ -161,7 +164,7 @@ function createSuratJalanDirtyValue(form: SuratJalanFormState) {
 export function SuratJalanEditForm({
   item,
   initialForm,
-  customerOptions = [],
+  customerOptions: initialOptions = [],
   noPoOptions = [],
   noPoCustomerMap = {},
   isSaving = false,
@@ -176,6 +179,8 @@ export function SuratJalanEditForm({
   colorTone = "slate",
   formStyle = "default",
 }: SuratJalanEditFormProps) {
+  const [addedOptions, setAddedOptions] = useState<CustomerItem[]>([]);
+  const customerOptions = useMemo(() => [...initialOptions, ...addedOptions], [initialOptions, addedOptions]);
   const { locale, t } = useI18n();
   const { theme } = useTheme();
   const inputPlaceholder = (fieldKey: string) =>
@@ -504,6 +509,7 @@ export function SuratJalanEditForm({
               </select>
             </label>
 
+            <div className="sm:col-span-2">
             <label className={`text-sm sm:col-span-2 ${tone.label}`}>
               {t("field.namaCustomer")}
               <select
@@ -525,6 +531,11 @@ export function SuratJalanEditForm({
                 </p>
               ) : null}
             </label>
+              {!isSaving && !isDeleting && !isCustomerLockedByNoPo && <QuickParty kind="customer" onCreated={item => {
+                setAddedOptions(current => [...current, item]);
+                setForm(prev => ({ ...prev, idCustomer: item.id }));
+              }} />}
+            </div>
 
 
             <div className={`text-sm sm:col-span-2 ${tone.label}`}>
@@ -545,7 +556,7 @@ export function SuratJalanEditForm({
               disabled={isSaving || isDeleting}
               className={`w-full rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto ${tone.primaryButton}`}
             >
-              {isSaving ? t("common.loading") : t("common.saveChanges")}
+              {isSaving ? <LoadingLabel /> : t("common.saveChanges")}
             </button>
             <button
               type="button"
@@ -570,7 +581,7 @@ export function SuratJalanEditForm({
                 disabled={isSaving || isDeleting}
                 className="w-full rounded-lg border border-red-300 bg-white px-4 py-2 text-sm text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/40 sm:w-auto"
               >
-                {isDeleting ? t("common.loading") : t("common.delete")}
+                {isDeleting ? <LoadingLabel /> : t("common.delete")}
               </button>
             ) : null}
           </div>

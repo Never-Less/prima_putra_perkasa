@@ -1,8 +1,9 @@
-import { requestApi } from "../../_lib/api-client";
+import { dataProvider } from "../../_lib/admin-data";
 import type { InvoiceItem } from "../../invoice/_lib/invoice";
 import {
   calculatePembelianStockTotalByMonth,
   getPembelianPaymentStatus,
+  fetchPembelianRows,
   type PembelianItem,
 } from "../../pembelian/_lib/pembelian";
 
@@ -272,7 +273,7 @@ export function calculateLaporanKeuanganMonthSummary({
   pembelianRows,
 }: {
   bulan: string;
-  invoiceRows: InvoiceItem[];
+  invoiceRows: Pick<InvoiceItem, "id" | "grandTotal">[];
   laporanKeuangan: LaporanKeuanganItem | null;
   pembelianRows: PembelianItem[];
 }): LaporanKeuanganMonthSummary {
@@ -305,16 +306,35 @@ export function calculateLaporanKeuanganMonthSummary({
   };
 }
 
-export async function fetchLaporanKeuangan(bulan: string) {
-  const response = await requestApi<LaporanKeuanganResponse>(
-    `/api/laporan-keuangan?bulan=${encodeURIComponent(bulan)}`
+export async function fetchYearSummary(year: string, signal: AbortSignal) {
+  type Month = {
+    bulan: string;
+    laporanKeuangan: unknown;
+    invoices: Pick<InvoiceItem, "id" | "grandTotal">[];
+  };
+  const [result, pembelians] = await Promise.all([
+    dataProvider.request<{ months: Month[] }>(`/api/laporan-keuangan/year?year=${encodeURIComponent(year)}`, { signal }),
+    fetchPembelianRows(),
+  ]);
+  const summaries = result.months.map(month => calculateLaporanKeuanganMonthSummary({
+    bulan: month.bulan,
+    invoiceRows: month.invoices,
+    laporanKeuangan: toLaporanKeuanganItem(month.laporanKeuangan),
+    pembelianRows: pembelians,
+  }));
+  return { summaries, pembelians };
+}
+
+export async function fetchLaporanKeuangan(bulan: string, signal?: AbortSignal) {
+  const response = await dataProvider.request<LaporanKeuanganResponse>(
+    `/api/laporan-keuangan?bulan=${encodeURIComponent(bulan)}`, { signal }
   );
 
   return toLaporanKeuanganItem(response?.laporanKeuangan);
 }
 
 export async function saveLaporanKeuangan(form: LaporanKeuanganFormState) {
-  const response = await requestApi<LaporanKeuanganResponse>("/api/laporan-keuangan", {
+  const response = await dataProvider.request<LaporanKeuanganResponse>("/api/laporan-keuangan", {
     method: "POST",
     body: form,
     invalidateCachePaths: "/api/laporan-keuangan",

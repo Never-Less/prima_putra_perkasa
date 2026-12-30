@@ -3,7 +3,7 @@ const express = require("express");
 const { Supplier } = require("../../models/Supplier");
 const { sanitizeSupplier } = require("./sanitize-supplier");
 const {
-  buildPaginationMeta,
+  listIdFilter, buildPaginationMeta,
   buildSearchRegex,
   parsePositiveInt,
 } = require("../../utils/list-pagination");
@@ -12,7 +12,7 @@ const router = express.Router();
 
 router.get("/", async (req, res) => {
   try {
-    const query = {};
+    const query = listIdFilter(req.query.ids);
     const status = req.query.onboardingStatus;
     if (status === "notGenerated") {
       query.$or = [{ "onboarding.status": "notGenerated" }, { "onboarding.status": { $exists: false } }];

@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { SavedViews } from "./saved-views";
 import { AppNavbar } from "./app-navbar";
 import { PrivateRouteGuard } from "./private-route-guard";
 import { UnsavedChangesModal } from "./unsaved-changes-modal";
@@ -37,7 +38,10 @@ export function AppShell({ children }: AppShellProps) {
       <div
         className={hideAppChrome ? "" : "min-h-screen lg:pl-64 print:!pl-0"}
         data-app-tables={!isLoginRoute && !isSupplierFormRoute && !pathname.split("/").includes("export") ? "spreadsheet" : undefined}
-      >{children}</div>
+      >
+        {!hideAppChrome && <Suspense fallback={null}><SavedViews /></Suspense>}
+        {children}
+      </div>
       <UnsavedChangesModal />
     </PrivateRouteGuard>
   );

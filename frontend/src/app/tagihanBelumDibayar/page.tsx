@@ -1,11 +1,12 @@
 "use client";
 
+import { useLiveLoad, type LoadOptions } from "../_hooks/use-live-load";
 import { AlertTriangle, CalendarDays, CircleDollarSign, Download, UsersRound } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ApiLoadingState } from "../_components/api-loading-state";
 import { useI18n } from "../_i18n/provider";
-import { requestApi } from "../_lib/api-client";
+import { dataProvider } from "../_lib/admin-data";
 import { fetchCustomerRows, type CustomerItem } from "../customer/_lib/customer";
 import { formatRupiah, formatTanggal, type InvoiceItem } from "../invoice/_lib/invoice";
 import { readPersistentQueryValues, usePersistentQueryValues } from "../_hooks/use-persistent-query-values";
@@ -49,8 +50,8 @@ export default function TagihanBelumDibayarPage() {
   const restoreFilter = useCallback((values: typeof outstandingFilterDefaults) => { setCustomerId(values.customerId); setDueMonth(values.dueMonth); setWarningLevel(values.warningLevel); setInvoiceSearch(values.invoiceSearch); setGroupBy(values.groupBy === "month" ? "month" : "customer"); }, []);
   usePersistentQueryValues({ basePath: "/tagihanBelumDibayar", values: { customerId, dueMonth, warningLevel, invoiceSearch, groupBy }, defaults: outstandingFilterDefaults, onRestore: restoreFilter });
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
+  const loadData = useCallback(async ({ signal, showLoading = true }: LoadOptions = {}) => {
+    if (showLoading) setIsLoading(true);
     setErrorMessage("");
     try {
       const params = new URLSearchParams();
@@ -58,22 +59,22 @@ export default function TagihanBelumDibayarPage() {
       if (dueMonth) params.set("dueMonth", dueMonth);
       if (warningLevel) params.set("overdueLevel", warningLevel);
       const [response, customerRows] = await Promise.all([
-        requestApi<OutstandingResponse>(`/api/invoices/outstanding${params.size ? `?${params}` : ""}`),
+        dataProvider.request<OutstandingResponse>(`/api/invoices/outstanding${params.size ? `?${params}` : ""}`, { signal }),
         fetchCustomerRows(),
       ]);
+      if (signal?.aborted) return;
       setRows(Array.isArray(response?.invoices) ? response.invoices : []);
       setCustomers(customerRows);
     } catch {
+      if (signal?.aborted || !showLoading) return;
       setRows([]);
       setErrorMessage(t("outstanding.loadError"));
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) setIsLoading(false);
     }
   }, [customerId, dueMonth, t, warningLevel]);
 
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
+  useLiveLoad(loadData);
 
   const filteredRows = useMemo(() => {
     const search = invoiceSearch.trim().toLowerCase();

@@ -23,7 +23,7 @@ import {
   type InvoiceItem,
 } from "../../invoice/_lib/invoice";
 import {
-  calculateLaporanKeuanganMonthSummary,
+  fetchYearSummary,
   calculatePembelianPaymentSummaryByMonth,
   fetchLaporanKeuangan,
   formatLaporanKeuanganMonth,
@@ -858,6 +858,7 @@ export default function LaporanKeuanganExportPage() {
   usePageTitle("laporanKeuangan.exportPage.title", reportMode === "yearly" ? tahun : bulan);
 
   useEffect(() => {
+    const controller = new AbortController();
     let isCancelled = false;
 
     async function loadExportData() {
@@ -880,46 +881,19 @@ export default function LaporanKeuanganExportPage() {
             return;
           }
 
-          const [laporanKeuanganItems, invoiceRowsByMonth, pembelians] = await Promise.all([
-            Promise.all(monthValues.map((monthValue) => fetchLaporanKeuangan(monthValue))),
-            Promise.all(
-              monthValues.map((monthValue) => {
-                const { tanggalDari, tanggalSampai } = getMonthDateRange(monthValue);
-
-                return fetchInvoiceExportRows({
-                  ...defaultInvoiceFilter,
-                  tanggalDari,
-                  tanggalSampai,
-                });
-              })
-            ),
-            fetchPembelianRows(),
-          ]);
-
-          if (isCancelled) {
-            return;
-          }
-
+          const { summaries, pembelians } = await fetchYearSummary(tahun, controller.signal);
+          if (isCancelled) return;
           setItem(null);
           setInvoiceRows([]);
           setPembelianRows(pembelians);
-          setYearlyRows(
-            monthValues.map((monthValue, index) =>
-              calculateLaporanKeuanganMonthSummary({
-                bulan: monthValue,
-                invoiceRows: invoiceRowsByMonth[index] || [],
-                laporanKeuangan: laporanKeuanganItems[index] || null,
-                pembelianRows: pembelians,
-              })
-            )
-          );
+          setYearlyRows(summaries);
           setCustomerLabelMap(new Map());
           return;
         }
 
         const { tanggalDari, tanggalSampai } = getMonthDateRange(bulan);
         const [laporanKeuangan, invoices, customers, pembelians] = await Promise.all([
-          fetchLaporanKeuangan(bulan),
+          fetchLaporanKeuangan(bulan, controller.signal),
           fetchInvoiceExportRows({
             ...defaultInvoiceFilter,
             tanggalDari,
@@ -961,6 +935,7 @@ export default function LaporanKeuanganExportPage() {
 
     return () => {
       isCancelled = true;
+      controller.abort();
     };
   }, [bulan, reportMode, t, tahun]);
 

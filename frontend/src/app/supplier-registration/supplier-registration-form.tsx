@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "../_components/api-loading-state";
 import { useEffect, useState } from "react";
 import { Building2, ContactRound, Tags, Files, CheckCircle2, ArrowRight } from "lucide-react";
 import { SupplierCompanyFields } from "../supplier/_components/supplier-company-fields";
@@ -72,7 +73,7 @@ export function SupplierRegistrationForm() {
           <div className="mb-5 inline-flex rounded-2xl bg-sky-100 p-3 text-sky-700 dark:bg-sky-950 dark:text-sky-300"><Building2 size={28} aria-hidden="true" /></div>
           <h1 className="text-2xl font-semibold">{t("supplierOnboarding.publicTitle")}</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{t("supplierOnboarding.publicDescription")}</p>
-          {loading ? <p role="status" className="mt-6">{t("common.loading")}</p> : null}
+          {loading ? <p role="status" className="mt-6">{<LoadingLabel />}</p> : null}
           {error ? <div role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"><p>{t(error)}</p>{!supplier ? <button className="mt-2 underline" onClick={() => setRetry((value) => value + 1)}>{t("common.retry")}</button> : null}</div> : null}
           {!loading && submitted ? <div role="status" className="mt-6 rounded-xl bg-emerald-50 p-5 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"><CheckCircle2 size={32} className="mb-3" aria-hidden="true" /><h2 className="font-semibold">{t("supplierOnboarding.successTitle")}</h2><p className="mt-2 text-sm leading-6">{t("supplierOnboarding.successDescription", { name: supplier?.namaSupplier || "" })}</p></div> : null}
           {!loading && supplier && !submitted ? <form onSubmit={(event) => void submit(event)} className="mt-6 space-y-5">
@@ -101,7 +102,7 @@ export function SupplierRegistrationForm() {
             </fieldset>)}
             <fieldset disabled={saving} className="rounded-xl border border-slate-200 p-4 sm:p-5 dark:border-slate-800"><legend className="flex flex-wrap items-center gap-2 px-2 text-base font-semibold"><Files size={18} className="text-sky-600 dark:text-sky-300" aria-hidden="true" />{t("supplierOnboarding.documentsTitle")}<span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-normal text-slate-500 dark:bg-slate-800 dark:text-slate-400">{t("supplierOnboarding.optional")}</span></legend><p className="mb-4 text-sm text-slate-500 dark:text-slate-400">{t("supplierOnboarding.documentsDescription")}</p><SupplierDocumentPicker files={files} onChange={setFiles} disabled={saving} /><div className="mt-4"><SupplierDocumentLinksEditor links={documentLinks} onChange={(links) => { setDocumentLinks(links); setFieldErrors((prev) => ({ ...prev, documentLinks: "" })); }} disabled={saving} error={fieldErrors.documentLinks} /></div></fieldset>
             <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">{t("supplierOnboarding.submitHint")}</p>
-            <button type="submit" disabled={saving} className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-600 disabled:opacity-50">{t(saving ? "common.loading" : "supplierOnboarding.submit")}<ArrowRight size={18} aria-hidden="true" /></button>
+            <button type="submit" disabled={saving} className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-600 disabled:opacity-50">{saving ? <LoadingLabel /> : t("supplierOnboarding.submit")}<ArrowRight size={18} aria-hidden="true" /></button>
           </form> : null}
         </section>
       </div>

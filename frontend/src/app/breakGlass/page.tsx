@@ -1,10 +1,12 @@
 "use client";
 
+import { LoadingLabel } from "../_components/api-loading-state";
 import { useEffect, useState } from "react";
 import AsyncSelect from "react-select/async";
 import { useBreakGlassRole } from "../_hooks/use-current-user";
 import { useI18n } from "../_i18n/provider";
-import { requestApi, invalidateApiGetCache } from "../_lib/api-client";
+import { dataProvider } from "../_lib/admin-data";
+import { invalidateApiGetCache } from "../_lib/api-client";
 
 type Session = { sessionId: string; expiresAt: string; preview: { noInvoice: string; noPoList: string[]; noSuratJalan: string[]; grandTotal: number } };
 type AuditEvent = { _id: string; event: string; actorUsername: string; reason: string; targetId: string; createdAt: string };
@@ -27,7 +29,7 @@ export default function BreakGlassPage() {
   useEffect(() => {
     if (!role) return;
     let active = true;
-    requestApi<{ events: AuditEvent[] }>("/api/break-glass/history", { cache: "no-store" })
+    dataProvider.request<{ events: AuditEvent[] }>("/api/break-glass/history", { cache: "no-store" })
       .then((result) => { if (active) setEvents(result.events); })
       .catch((error: unknown) => { if (active) setMessage(error instanceof Error ? error.message : t("breakGlass.error")); });
     return () => { active = false; };
@@ -35,7 +37,7 @@ export default function BreakGlassPage() {
 
   async function loadInvoices(query: string) {
     try {
-      const result = await requestApi<{ options: { value: string; label: string }[] }>(`/api/break-glass/invoice-options?q=${encodeURIComponent(query)}`, { cache: "no-store" });
+      const result = await dataProvider.request<{ options: { value: string; label: string }[] }>(`/api/break-glass/invoice-options?q=${encodeURIComponent(query)}`, { cache: "no-store" });
       return result.options;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t("breakGlass.error"));
@@ -50,7 +52,7 @@ export default function BreakGlassPage() {
   }, [session]);
 
   async function loadHistory() {
-    const result = await requestApi<{ events: AuditEvent[] }>("/api/break-glass/history", { cache: "no-store" });
+    const result = await dataProvider.request<{ events: AuditEvent[] }>("/api/break-glass/history", { cache: "no-store" });
     setEvents(result.events);
   }
 
@@ -59,12 +61,12 @@ export default function BreakGlassPage() {
     setMessage("");
     try {
       if (action === "activate") {
-        const result = await requestApi<Session>("/api/break-glass/sessions", { method: "POST", body: { operation: "cancelUnpaidInvoice", targetId: targetId.trim(), reason, password } });
+        const result = await dataProvider.request<Session>("/api/break-glass/sessions", { method: "POST", body: { operation: "cancelUnpaidInvoice", targetId: targetId.trim(), reason, password } });
         setExpired(false);
         setConfirmation("");
         setSession(result);
       } else if (action !== "history" && session) {
-        await requestApi(`/api/break-glass/sessions/${session.sessionId}/${action}`, { method: "POST", body: { confirmation } });
+        await dataProvider.request(`/api/break-glass/sessions/${session.sessionId}/${action}`, { method: "POST", body: { confirmation } });
         setSession(null);
         setTargetId("");
         setConfirmation("");
@@ -86,7 +88,7 @@ export default function BreakGlassPage() {
     <header><h1 className="text-2xl font-semibold">{t("breakGlass.title")}</h1><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{t("breakGlass.description")}</p></header>
     {message && <p role="status" className="rounded-md border p-3">{message}</p>}
     {!session ? <form className="space-y-4 rounded-lg border p-4" onSubmit={(event) => { event.preventDefault(); void run("activate"); }}>
-      <div className="text-sm"><label htmlFor="break-glass-invoice">{t("breakGlass.target")}</label><AsyncSelect inputId="break-glass-invoice" instanceId="break-glass-invoice" className="mt-1 text-slate-900" loadOptions={loadInvoices} onChange={(option) => setTargetId(option?.value || "")} placeholder={t("breakGlass.search")} noOptionsMessage={() => t("breakGlass.noOptions")} loadingMessage={() => t("breakGlass.loading")} isDisabled={busy} isClearable /></div>
+      <div className="text-sm"><label htmlFor="break-glass-invoice">{t("breakGlass.target")}</label><AsyncSelect inputId="break-glass-invoice" instanceId="break-glass-invoice" className="mt-1 text-slate-900" loadOptions={loadInvoices} onChange={(option) => setTargetId(option?.value || "")} placeholder={t("breakGlass.search")} noOptionsMessage={() => t("breakGlass.noOptions")} loadingMessage={() => <LoadingLabel />} isDisabled={busy} isClearable /></div>
       <label className="block text-sm">{t("breakGlass.reason")}<textarea className={inputClass} value={reason} onChange={(event) => setReason(event.target.value)} minLength={10} maxLength={1000} required disabled={busy} /></label>
       <label className="block text-sm">{t("breakGlass.password")}<input className={inputClass} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required disabled={busy} /></label>
       <button className={`${buttonClass} bg-amber-100 text-amber-950`} disabled={busy || !targetId}>{t("breakGlass.activate")}</button>
